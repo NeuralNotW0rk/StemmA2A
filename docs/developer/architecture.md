@@ -195,7 +195,10 @@ evolutionary operators come from the sibling `neutral-selection` library.
 - **`LoRAMutation`** picks whole genes, then adds Gaussian noise to every weight of each picked gene.
   The per-gene probability is either a fixed `mutation_rate`, or `mutated_layers` divided by the
   number of genes that can be perturbed, so the expected number changed is the same for any model.
-  Recombine's form sets `mutated_layers`; scatter perturbs every gene. Mutation never switches genes
+  Both scatter and recombine forms set `mutated_layers` (default 2), and `resolve_mutation_amount`
+  in `lora_genome.py` reads either setting for both operations. Scatter also sets
+  `min_mutated_layers=1`, so every scatter child differs from its parent; recombine leaves the floor at
+  0. Mutation never switches genes
   on or off, and genes that are already off are left unchanged. (A random on/off toggle was removed
   in November 2026 because it did little in short lineages; `activation` stays in the genome so
   existing files and IDs are unchanged.)

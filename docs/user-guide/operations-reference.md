@@ -158,7 +158,8 @@ named **Scatter (Gen N)**.
 |---|---|---|
 | Parent Individual | required | A single individual |
 | Scatter Count (N) | 10 | 1–100. Children identical to an existing individual are discarded, so very low σ can give fewer than N. |
-| Mutation Strength (σ) | 0.1 | Measured relative to each layer's natural scale. Freshly initialized weights are about 0.6 in these units. |
+| Mutated Layers per Offspring | 2 | Average number of layers that get noise in each child, whatever the model's size; at least 1. Every weight in a picked layer changes; the other layers are copied unchanged, so each child differs from the parent in a few places. Unlike Recombine's mutation, scatter always changes at least one layer. |
+| Mutation Strength (σ) | 0.1 | How much each picked layer changes, relative to the layer's natural scale. Freshly initialized weights are about 0.6 in these units. |
 | Auto-Generate Exemplars | on | Renders each child with its parent's exemplar settings. When off, use **Generate Exemplar** later. |
 
 ---

@@ -344,6 +344,30 @@ class TestLoRAEvolution(unittest.TestCase):
         with self.assertRaises(ValueError):
             get_lora_mutation_strategy(mutated_layers=-1.0)
 
+    def test_min_mutated_layers_floor(self) -> None:
+        """Verify min_mutated_layers tops picks up to the floor, uses only active genes, and caps at the eligible count."""
+        genes = [LoRAGene(f"layer_{i}", torch.ones((2, 2)), torch.ones((2, 2)), True) for i in range(6)]
+        genes.append(LoRAGene("layer_off", torch.ones((2, 2)), torch.ones((2, 2)), False))
+        genome = LoRAGenome(genes)
+
+        def changed(child: LoRAGenome) -> list[str]:
+            return [
+                new.address for new, old in zip(child, genome)
+                if not torch.equal(new.lora_down, old.lora_down)
+            ]
+
+        exactly_one = get_lora_mutation_strategy(noise_scale=0.1, mutated_layers=0.0, min_mutated_layers=1)
+        for _ in range(20):
+            picked = changed(exactly_one(genome))
+            self.assertEqual(len(picked), 1)
+            self.assertNotEqual(picked[0], "layer_off")
+
+        capped = get_lora_mutation_strategy(noise_scale=0.1, mutated_layers=0.0, min_mutated_layers=50)
+        self.assertEqual(sorted(changed(capped(genome))), [f"layer_{i}" for i in range(6)])
+
+        with self.assertRaises(ValueError):
+            get_lora_mutation_strategy(mutated_layers=1.0, min_mutated_layers=-1)
+
     def test_create_initial_population(self) -> None:
         """Verify LoRAGenome.create_initial_population generates expected copies and mutations."""
         grating = Grating()
@@ -1164,6 +1188,103 @@ class TestLoRAEvolution(unittest.TestCase):
 
         finally:
             shutil.rmtree(tmp_dir)
+
+    def test_scatter_masks_mutation_to_a_few_layers(self) -> None:
+        """Verify scatter uses Recombine's layer masking: with mutated_layers set, most layers are copied unchanged."""
+        from typing import Any
+        import tempfile
+        import shutil
+        import os
+        from param_graph.graph import ParameterGraph
+        from param_graph.elements.models.stylegan_element import StyleGANModel
+        from param_graph.elements.artifacts.individual_element import Individual
+        from param_graph.elements.base_elements import Asset
+        from operations.evolution.scatter import scatter_evolution_task
+        from utils.uid import XXH3_64
+
+        random.seed(0)
+        torch.manual_seed(0)
+        tmp_dir = tempfile.mkdtemp()
+        try:
+            g = ParameterGraph(tmp_dir)
+            uid_gen = XXH3_64()
+            g.add_element(StyleGANModel(
+                id="model_mask_test",
+                name="Mask Test Model",
+                context={},
+                checkpoint=Asset(path="mock_path", uid="mock_uid", extension=".pt"),
+                adapter="stylegan2"
+            ))
+
+            output_dir = g.root / "generate"
+            os.makedirs(output_dir, exist_ok=True)
+            layer_count = 16
+            genome = LoRAGenome([
+                LoRAGene(f"layer_{i}", torch.ones((2, 2)), torch.ones((2, 2)), True) for i in range(layer_count)
+            ])
+            parent_uid = uid_gen.from_state_dict(genome.get_state_dict())
+            parent_path = output_dir / f"{parent_uid}.safetensors"
+            genome.save(str(parent_path))
+            g.add_element(Individual(
+                id=parent_uid,
+                name="Masked Parent",
+                file=Asset(path=str(parent_path), uid=parent_uid, extension=".safetensors"),
+                base_model_id="model_mask_test",
+                generation=0,
+                context={"model_id": "model_mask_test"}
+            ))
+            g.save()
+
+            local_jobs: dict[str, Any] = {"mask_job": {}}
+            scatter_evolution_task(
+                parent_job_id="mask_job",
+                parent_ids=[parent_uid],
+                offspring_size=8,
+                noise_scale=0.1,
+                mutated_layers=1.0,
+                generation_context={},
+                param_graph=g,
+                local_jobs=local_jobs,
+                uid_generator=uid_gen,
+            )
+            self.assertEqual(local_jobs["mask_job"]["status"], "completed")
+            child_ids = local_jobs["mask_job"]["result"]["individual_ids"]
+            # The one-layer floor means no child is a copy of the parent, so none is discarded
+            self.assertEqual(len(child_ids), 8)
+
+            parent_genes = {gene.address: gene for gene in genome}
+            for child_id in child_ids:
+                child = g.get_element(child_id)
+                self.assertEqual(child.context["scatter_operation"]["mutated_layers"], 1.0)
+                self.assertIsNone(child.context["scatter_operation"]["mutation_rate"])
+                changed = [
+                    gene.address for gene in LoRAGenome.load(child.file.path)
+                    if not torch.equal(gene.lora_down, parent_genes[gene.address].lora_down)
+                ]
+                # Every child kept differs from the parent, but only in a few layers
+                self.assertGreater(len(changed), 0)
+                self.assertLess(len(changed), layer_count // 2)
+        finally:
+            shutil.rmtree(tmp_dir)
+
+    def test_scatter_dispatch_rejects_rate_and_layers_together(self) -> None:
+        """Verify scatter returns 400 when both mutation_rate and mutated_layers are given."""
+        import asyncio
+        from unittest.mock import patch
+        from operations.evolution.scatter import dispatch_scatter_operation
+
+        graph = MagicMock()
+        graph.G.has_node.return_value = True
+        with patch(
+            "operations.evolution.scatter.extract_individual_parent_ids", return_value=["parent_a"]
+        ):
+            body, status = asyncio.run(dispatch_scatter_operation(
+                {"parents": ["parent_a"], "mutation_rate": 0.5, "mutated_layers": 2.0},
+                param_graph=graph,
+                engine_provider=MagicMock(),
+            ))
+        self.assertEqual(status, 400)
+        self.assertIn("not both", body["error"])
 
 
 if __name__ == "__main__":

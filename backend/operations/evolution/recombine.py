@@ -35,6 +35,8 @@ from evolution.lora_genome import (
     LoRAGenome,
     get_lora_mutation_strategy,
     get_lora_crossover_strategy,
+    DEFAULT_MUTATED_LAYERS,
+    resolve_mutation_amount,
 )
 from utils.uid import XXH3_64
 from utils.errors import job_traceback
@@ -42,26 +44,6 @@ from utils.errors import job_traceback
 from ..base import Operation
 from ..registry import register
 from .resolution import extract_individual_parent_ids, reject_legacy_baseline, resolve_exemplar_context
-
-
-# Expected number of layers perturbed per offspring when neither mutation_rate nor mutated_layers is given
-DEFAULT_MUTATED_LAYERS = 2.0
-
-
-def resolve_mutation_amount(mutation_cfg: dict) -> tuple[Optional[float], Optional[float]]:
-    """
-    Returns (mutation_rate, mutated_layers) from a mutation config, exactly one of them set.
-    mutated_layers (expected layers changed per offspring) is the form's setting; mutation_rate (a fixed
-    per-layer probability) is still accepted from API callers. Giving both is an error, and giving
-    neither uses DEFAULT_MUTATED_LAYERS.
-    """
-    rate = mutation_cfg.get("mutation_rate")
-    layers = mutation_cfg.get("mutated_layers")
-    if rate is not None and layers is not None:
-        raise ValueError("Pass either mutation_rate or mutated_layers, not both.")
-    if rate is not None:
-        return float(rate), None
-    return None, float(layers) if layers is not None else DEFAULT_MUTATED_LAYERS
 
 
 

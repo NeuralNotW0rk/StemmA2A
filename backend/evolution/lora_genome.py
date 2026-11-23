@@ -184,6 +184,10 @@ class LoRAMutation(MutationStrategy):
       - mutation_rate: a fixed per-gene probability, so the number of genes changed grows with the genome.
       - mutated_layers: the expected number of genes changed per offspring, whatever the genome's size.
         It is divided by the number of active genes, and capped at every gene.
+    min_mutated_layers (default 0) is a floor: when fewer genes are picked, more active genes are picked at
+    random to reach it, so the expected count is a little above mutated_layers. Scatter sets it to 1 so
+    no offspring is a plain copy of its parent; Recombine leaves it at 0, since crossover already varies
+    its offspring.
     Mutation never switches genes on or off. Genes that are already off (from a baseline grating or an
     older genome) are never perturbed, so their stored weights are kept. Crossover can blend an
     activation between +1 and -1; mutation snaps it back to its decoded state.
@@ -193,9 +197,12 @@ class LoRAMutation(MutationStrategy):
         noise_scale: float,
         mutation_rate: Optional[float] = None,
         mutated_layers: Optional[float] = None,
+        min_mutated_layers: int = 0,
     ) -> None:
         if noise_scale < 0.0:
             raise ValueError("noise_scale must be non-negative.")
+        if min_mutated_layers < 0:
+            raise ValueError("min_mutated_layers must be non-negative.")
         if (mutation_rate is None) == (mutated_layers is None):
             raise ValueError("Pass exactly one of mutation_rate or mutated_layers.")
         if mutation_rate is not None and not (0.0 <= mutation_rate <= 1.0):
@@ -205,6 +212,7 @@ class LoRAMutation(MutationStrategy):
         self.noise_scale = float(noise_scale)
         self.mutation_rate = None if mutation_rate is None else float(mutation_rate)
         self.mutated_layers = None if mutated_layers is None else float(mutated_layers)
+        self.min_mutated_layers = int(min_mutated_layers)
 
     def _perturb_prob(self, genes: list[LoRAGene]) -> float:
         """Returns the per-gene perturbation probability for this genome."""
@@ -223,9 +231,16 @@ class LoRAMutation(MutationStrategy):
             if not isinstance(gene, LoRAGene):
                 raise TypeError(f"LoRAMutation expects LoRAGene items, got {type(gene).__name__}.")
         perturb_prob = self._perturb_prob(genes)
+        picks = [gene.active and random.random() < perturb_prob for gene in genes]
+        # Tops the picks up to min_mutated_layers with eligible genes drawn at random, as far as there are any
+        shortfall = self.min_mutated_layers - sum(picks)
+        if shortfall > 0:
+            unpicked = [i for i, gene in enumerate(genes) if gene.active and not picks[i]]
+            for i in random.sample(unpicked, min(shortfall, len(unpicked))):
+                picks[i] = True
         mutated: list[LoRAGene] = []
-        for gene in genes:
-            perturb = gene.active and self.noise_scale > 0.0 and random.random() < perturb_prob
+        for gene, picked in zip(genes, picks):
+            perturb = picked and self.noise_scale > 0.0
             # An activation left between +1 and -1 by a blending crossover is snapped to its decoded state
             snapped = abs(gene.activation.item()) == 1.0
             if not perturb and snapped:
@@ -248,10 +263,12 @@ def get_lora_mutation_strategy(
     noise_scale: float = 0.1,
     mutation_rate: Optional[float] = None,
     mutated_layers: Optional[float] = None,
+    min_mutated_layers: int = 0,
 ) -> Any:
     """
     Returns a LoRAMutation strategy for LoRAGenome instances. Pass at most one of mutation_rate or
     mutated_layers (see LoRAMutation); with neither, every active gene is perturbed (mutation_rate 1.0).
+    min_mutated_layers sets a floor on the genes perturbed per call.
     """
     if mutation_rate is None and mutated_layers is None:
         mutation_rate = 1.0
@@ -259,7 +276,28 @@ def get_lora_mutation_strategy(
         noise_scale=noise_scale,
         mutation_rate=mutation_rate,
         mutated_layers=mutated_layers,
+        min_mutated_layers=min_mutated_layers,
     )
+
+
+# Expected number of layers perturbed per offspring when neither mutation_rate nor mutated_layers is given
+DEFAULT_MUTATED_LAYERS = 2.0
+
+
+def resolve_mutation_amount(mutation_cfg: dict[str, Any]) -> tuple[Optional[float], Optional[float]]:
+    """
+    Returns (mutation_rate, mutated_layers) from a mutation config, exactly one of them set.
+    mutated_layers (expected layers changed per offspring) is the form's setting for Scatter and
+    Recombine; mutation_rate (a fixed per-layer probability) is still accepted from API callers. Giving
+    both is an error, and giving neither uses DEFAULT_MUTATED_LAYERS.
+    """
+    rate = mutation_cfg.get("mutation_rate")
+    layers = mutation_cfg.get("mutated_layers")
+    if rate is not None and layers is not None:
+        raise ValueError("Pass either mutation_rate or mutated_layers, not both.")
+    if rate is not None:
+        return float(rate), None
+    return None, float(layers) if layers is not None else DEFAULT_MUTATED_LAYERS
 
 
 # --- LoRA Crossover / Recombination Operators ---

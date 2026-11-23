@@ -20,7 +20,7 @@ from param_graph.elements.artifacts.individual_element import Individual
 from param_graph.elements.models.base_model_element import Model
 from param_graph.elements.collections.group_element import Group
 from param_graph.elements.base_elements import Asset
-from evolution.lora_genome import LoRAGenome, get_lora_mutation_strategy
+from evolution.lora_genome import LoRAGenome, get_lora_mutation_strategy, resolve_mutation_amount
 from utils.uid import XXH3_64
 from utils.errors import job_traceback
 
@@ -29,6 +29,10 @@ from ..registry import register
 from .resolution import extract_individual_parent_ids, reject_legacy_baseline, resolve_exemplar_context
 from .wrap_individual import wrap_precursor_as_individual
 
+
+# Every scatter offspring has at least this many layers mutated, so none is a plain copy of its parent.
+# This is what sets scatter apart from Recombine's mutation step, which may leave a layer set untouched.
+SCATTER_MIN_MUTATED_LAYERS = 1
 
 
 @dataclass
@@ -82,7 +86,8 @@ def scatter_evolution_task(
     parent_ids: list[str],
     offspring_size: int,
     noise_scale: float,
-    mutation_rate: float = 1.0,
+    mutation_rate: Optional[float] = None,
+    mutated_layers: Optional[float] = None,
     generation_context: Optional[dict[str, Any]] = None,
     generate_exemplars: bool = False,
     param_graph: Any = None,
@@ -211,7 +216,16 @@ def scatter_evolution_task(
 
         group_id = scatter_group.id
 
-        mutation_strategy = get_lora_mutation_strategy(noise_scale=noise_scale, mutation_rate=mutation_rate)
+        mutation_rate, mutated_layers = resolve_mutation_amount({
+            "mutation_rate": mutation_rate,
+            "mutated_layers": mutated_layers,
+        })
+        mutation_strategy = get_lora_mutation_strategy(
+            noise_scale=noise_scale,
+            mutation_rate=mutation_rate,
+            mutated_layers=mutated_layers,
+            min_mutated_layers=SCATTER_MIN_MUTATED_LAYERS,
+        )
 
         job_ids: list[str] = []
         individual_ids: list[str] = []
@@ -254,6 +268,7 @@ def scatter_evolution_task(
             child_context["scatter_operation"] = {
                 "noise_scale": noise_scale,
                 "mutation_rate": mutation_rate,
+                "mutated_layers": mutated_layers,
                 "parent_id": selected_parent.id,
                 "generation": next_generation
             }
@@ -450,15 +465,27 @@ async def dispatch_scatter_operation(
             else 0.1
         )
     )
-    mutation_rate = float(
-        data.get("mutation_rate")
-        if data.get("mutation_rate") is not None
-        else (
-            params.get("mutation_rate")
-            if params.get("mutation_rate") is not None
-            else 1.0
+    def _optional_numeric_param(key: str) -> Optional[float]:
+        value = data.get(key)
+        if value is None:
+            value = params.get(key)
+        return float(value) if value is not None else None
+
+    # Same layer masking as Recombine: mutated_layers is the form's setting, mutation_rate an API override
+    try:
+        mutation_rate, mutated_layers = resolve_mutation_amount({
+            "mutation_rate": _optional_numeric_param("mutation_rate"),
+            "mutated_layers": _optional_numeric_param("mutated_layers"),
+        })
+        get_lora_mutation_strategy(
+            noise_scale=noise_scale,
+            mutation_rate=mutation_rate,
+            mutated_layers=mutated_layers,
+            min_mutated_layers=SCATTER_MIN_MUTATED_LAYERS,
         )
-    )
+    except ValueError as error:
+        return {"error": str(error)}, 400
+
     generation_context = data.get("generation_context") or params.get("generation_context") or {}
     merged_generation_context = {**params, **generation_context}
 
@@ -500,6 +527,7 @@ async def dispatch_scatter_operation(
             offspring_size=offspring_size,
             noise_scale=noise_scale,
             mutation_rate=mutation_rate,
+            mutated_layers=mutated_layers,
             generation_context=merged_generation_context,
             generate_exemplars=generate_exemplars,
             param_graph=param_graph,
@@ -545,7 +573,8 @@ class ScatterOperation(Operation):
             parent_ids=kwargs.get("parent_ids", []),
             offspring_size=kwargs.get("offspring_size", 5),
             noise_scale=kwargs.get("noise_scale", 0.1),
-            mutation_rate=kwargs.get("mutation_rate", 1.0),
+            mutation_rate=kwargs.get("mutation_rate"),
+            mutated_layers=kwargs.get("mutated_layers"),
             generation_context=kwargs.get("generation_context", {}),
             generate_exemplars=kwargs.get("generate_exemplars", False),
             param_graph=kwargs.get("param_graph"),

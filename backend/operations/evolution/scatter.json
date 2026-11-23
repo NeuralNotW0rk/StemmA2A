@@ -27,10 +27,21 @@
       "allowSequence": false
     },
     {
+      "name": "mutated_layers",
+      "type": "float",
+      "label": "Mutated Layers per Offspring (expected)",
+      "description": "Mutation picks layers, not individual weights. Each offspring has, on average, about this many layers picked at random, and every weight in a picked layer gets noise (Mutation Strength below); the other layers are copied unchanged, so each offspring differs from the parent in a few places. The count is the same whatever the model's size. It is an average, so some offspring get more and some fewer, but every offspring gets at least one.",
+      "defaultValue": 2.0,
+      "min": 1.0,
+      "max": 50.0,
+      "step": 0.5,
+      "allowSequence": false
+    },
+    {
       "name": "noise_scale",
       "type": "float",
       "label": "Mutation Strength (σ, in units of each layer's natural scale)",
-      "description": "How much each layer changes. Every layer that is on gets Gaussian noise with standard deviation σ in units of the layer's natural weight scale, which is set from the layer's width, so the same σ moves wide and narrow layers comparably. A fresh layer's weights are about 0.6 in these units, so 0.1 is a small step.",
+      "description": "How much each layer picked for mutation changes. Gaussian noise with standard deviation σ is added to every weight of the layer, in units of the layer's natural weight scale, which is set from the layer's width, so the same σ moves wide and narrow layers comparably. A fresh layer's weights are about 0.6 in these units, so 0.1 is a small step.",
       "defaultValue": 0.1,
       "min": 0.0,
       "max": 2.0,
