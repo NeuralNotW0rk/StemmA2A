@@ -1,0 +1,94 @@
+---
+title: StemmA2A
+description: A desktop workbench for exploring generative audio and image models by changing the model itself, through a node graph.
+template: splash
+hero:
+  tagline: Explore generative audio and image models by changing the model itself, not just its prompt. Bend its layers by hand or evolve modifications by ear, and keep every step in one graph.
+  actions:
+    - text: Get started
+      link: /StemmA2A/getting-started/
+      icon: right-arrow
+    - text: Core concepts
+      link: /StemmA2A/concepts/
+      variant: minimal
+    - text: View on GitHub
+      link: https://github.com/NeuralNotW0rk/StemmA2A
+      icon: external
+      variant: minimal
+---
+
+import { Aside, Card, CardGrid, LinkCard } from '@astrojs/starlight/components'
+
+![A StemmA2A project: a Stable Audio model with a LoRA grating, groups of generated clips, and an evolved Scatter → Recombination lineage](../../assets/screenshots/overview.png)
+
+## Vary the model, not just the prompt
+
+Most generative tools let you vary the inputs to a model: prompts, seeds, settings. **StemmA2A**
+also lets you vary the model itself, for Stable Audio and StyleGAN2. You can change it by hand, or
+evolve changes by listening and choosing the results you like. Everything you make is a node in one
+graph, so you can always see where a sound came from and go back to it.
+
+<CardGrid>
+  <Card title="Generate" icon="seti:audio">
+    Generate audio with Stable Audio or images with StyleGAN2, starting from a model, a grating, a
+    latent or an individual. Invert an existing clip or image to regenerate or edit it.
+  </Card>
+  <Card title="Bend" icon="setting">
+    Pick a layer and a transform, such as eroding, rotating or ablating its activations. The result
+    is a *grating* you can apply to any generation, at any strength, even inverted.
+  </Card>
+  <Card title="Evolve" icon="random">
+    Wrap a sound you like as an *individual*, scatter mutated children from it or recombine the ones
+    you scored, and listen again. You do the selecting, not a fitness function.
+  </Card>
+  <Card title="Trace" icon="code-branch">
+    Every model, clip and modification is a node, and the edges record where each one came from.
+    Groups and rooms keep large projects navigable.
+  </Card>
+</CardGrid>
+
+<Aside type="caution" title="Early alpha">
+  StemmA2A runs from source. It is developed and tested on Windows, and an NVIDIA GPU is
+  recommended; the model can also run on a remote GPU engine. Projects are migrated automatically
+  between versions, but other behavior may still change.
+</Aside>
+
+## Documentation
+
+<CardGrid>
+  <LinkCard
+    title="Getting started"
+    description="Install, first launch, and your first project."
+    href="/StemmA2A/getting-started/"
+  />
+  <LinkCard
+    title="Core concepts"
+    description="The mental model and glossary: graph, gratings, individuals, exemplars, rooms."
+    href="/StemmA2A/concepts/"
+  />
+  <LinkCard
+    title="User guide"
+    description="The interface, step-by-step workflows, and every operation's parameters."
+    href="/StemmA2A/user-guide/interface/"
+  />
+  <LinkCard
+    title="Developer guide"
+    description="Architecture, adding operations and model adapters, and the remote GPU engine."
+    href="/StemmA2A/developer/architecture/"
+  />
+</CardGrid>
+
+## Built on
+
+<CardGrid>
+  <LinkCard
+    title="Diffracture"
+    description="Model interventions: LoRA, network bending, and gratings."
+    href="https://github.com/NeuralNotW0rk/Diffracture"
+  />
+  <LinkCard
+    title="Neutral Selection"
+    description="The evolutionary operators: genomes, crossover, and mutation."
+    href="https://github.com/NeuralNotW0rk/NeutralSelection"
+  />
+</CardGrid>
