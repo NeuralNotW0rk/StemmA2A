@@ -1,11 +1,11 @@
-# Extending StemmA2A
-
+---
+title: Extending StemmA2A
 ---
 
 ## Adding a host operation
 
 Host operations run on the host backend, not the engine. Examples are DSP effects and evolution
-steps. They live in [backend/operations/](../../backend/operations/). Every submodule is imported
+steps. They live in [backend/operations/](https://github.com/NeuralNotW0rk/StemmA2A/tree/main/backend/operations). Every submodule is imported
 automatically at startup.
 
 1. Create `backend/operations/<area>/<my_op>.py`:
@@ -34,7 +34,7 @@ automatically at startup.
            return [(artifact, tensor)]    # list of (Artifact blueprint, data)
    ```
 
-   [operations/audio/gain.py](../../backend/operations/audio/gain.py) is a complete minimal example.
+   [operations/audio/gain.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/operations/audio/gain.py) is a complete minimal example.
 
 2. Put `my_op.json` next to the Python file. It describes the form, as shown in the
    [form config schema](#form-config-schema) below.
@@ -96,7 +96,7 @@ take precedence.
 | `show_if` | Shows the field only when a condition holds. An array of conditions means OR. The value `"exists"` matches any value. |
 | `conditionalDefaults`, `conditionalProps` | Change the default, label or placeholder depending on other fields |
 
-On the backend, [utils/form.py](../../backend/utils/form.py) validates parameters by building a
+On the backend, [utils/form.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/utils/form.py) validates parameters by building a
 Pydantic model from the same field list.
 
 > `forms.ts` declares a `number` type, but the renderer has no branch for it, so a `number` field
@@ -109,32 +109,52 @@ Pydantic model from the same field list.
 Generative operations run on the engine, which may be remote. To add one:
 
 1. Add a method decorated with `@operation(name=..., initiator_types=[...])` to the model adapter
-   in [engine/model_adapters/](../../backend/engine/model_adapters/). With `is_standard=True`, the
+   in [engine/model_adapters/](https://github.com/NeuralNotW0rk/StemmA2A/tree/main/backend/engine/model_adapters). With `is_standard=True`, the
    operation is merged across adapters under one name, the way `generate` and `invert` are.
 2. Add a `"<name>"` section to the adapter's JSON, for example `stable_audio_tools.json`.
 3. Add a `_<name>_logic` method to `LocalEngine`. Without it, the engine raises "not supported".
 4. If the operation returns more than one artifact, return
    `{"artifacts": [...], "links": [{source, target, relation}]}`. The format is defined in
-   [engine/results.py](../../backend/engine/results.py).
+   [engine/results.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/engine/results.py).
 
 ---
 
 ## Adding a model adapter
 
-1. Subclass the base adapter in [base_adapter.py](../../backend/engine/model_adapters/base_adapter.py).
+1. Subclass the base adapter in [base_adapter.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/engine/model_adapters/base_adapter.py).
    Set `self.name` to the registry key. The adapter's JSON file must be named `<self.name>.json`.
 2. Implement `register_model`, which must hash the checkpoint into a stable ID, plus your operations.
-3. Register the adapter in `Engine.adapter_registry` in [engine/engine.py](../../backend/engine/engine.py).
+3. Register the adapter in `Engine.adapter_registry` in [engine/engine.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/engine/engine.py).
 4. Add a `Model` subclass under
-   [param_graph/elements/models/](../../backend/param_graph/elements/models/), registered with the
+   [param_graph/elements/models/](https://github.com/NeuralNotW0rk/StemmA2A/tree/main/backend/param_graph/elements/models), registered with the
    key `model:<adapter>`.
 5. Add the adapter to the dropdown in `ImportModelView.svelte`.
 
 ---
 
+## Documenting an operation
+
+The [operations reference](../user-guide/operations-reference.md) is generated from the same
+configs the app reads: the host operation registry and each adapter's form JSON. Its prose comes
+from a template,
+[site/templates/operations-reference.md](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/site/templates/operations-reference.md).
+After adding or changing an operation, place it in the template with a `<!-- fields: name -->`
+directive (an adapter form is `<!-- fields: adapter.form -->`), add a sentence or two about what it
+does, and regenerate the page from `backend/`:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\generate_operations_reference.py
+```
+
+The generator stops with an error when an operation isn't placed in the template, or when a config
+uses a field key, type or condition it doesn't know how to describe. The backend tests fail while the
+committed page is out of date.
+
+---
+
 ## Tests
 
-The backend tests are `unittest` files in [backend/tests/](../../backend/tests/).
+The backend tests are `unittest` files in [backend/tests/](https://github.com/NeuralNotW0rk/StemmA2A/tree/main/backend/tests).
 
 ```powershell
 npm.cmd run test:backend

@@ -27,13 +27,13 @@
       "allowSequence": false
     },
     {
-      "name": "mutated_layers",
+      "name": "mutated_percent",
       "type": "float",
-      "label": "Mutated Layers per Offspring (expected)",
-      "description": "Mutation picks layers, not individual weights. Each offspring has, on average, about this many layers picked at random, and every weight in a picked layer gets noise (Mutation Strength below); the other layers are copied unchanged, so each offspring differs from the parent in a few places. The count is the same whatever the model's size. It is an average, so some offspring get more and some fewer, but every offspring gets at least one.",
-      "defaultValue": 2.0,
-      "min": 1.0,
-      "max": 50.0,
+      "label": "Mutated Layers (% of the model's layers)",
+      "description": "Mutation picks whole layers, not individual weights. Each offspring gets exactly this share of the parent's active layers, picked at random, and every weight in a picked layer gets noise (Mutation Strength below); the other layers are copied unchanged. Every offspring changes the same number of layers; only which layers differs. The default of 95% changes nearly every layer, like the first scatters from a baseline; lower it to stay closer to the parent. The layer count depends on the grating (Stable Audio 3 Medium genomes have had 178 or 325). Every offspring gets at least one, so none is a plain copy of the parent. Each offspring records the resulting layer count in its context.",
+      "defaultValue": 95.0,
+      "min": 0.5,
+      "max": 100.0,
       "step": 0.5,
       "allowSequence": false
     },

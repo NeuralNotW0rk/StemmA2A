@@ -1,4 +1,6 @@
-# Getting started
+---
+title: Getting started
+---
 
 This page takes you from a fresh clone to a running app with your first project.
 
@@ -29,11 +31,11 @@ npm.cmd install            # Electron/Svelte dependencies
 npm.cmd run backend:setup  # creates backend/.venv and installs PyTorch + requirements
 ```
 
-`backend:setup` runs [`backend/setup.ps1`](../backend/setup.ps1), which does the following:
+`backend:setup` runs [`backend/setup.ps1`](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/setup.ps1), which does the following:
 
 1. Creates `backend/.venv` with Python 3.10.
 2. Installs `torch==2.7.1`, using the CUDA 12.6 build if `nvidia-smi` finds a GPU and the CPU build otherwise.
-3. Installs [`backend/requirements.txt`](../backend/requirements.txt).
+3. Installs [`backend/requirements.txt`](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/requirements.txt).
 4. Tries to install `flash-attn`. It only warns if the install fails.
 5. Installs `../diffracture` and `../neutral-selection` in editable mode.
 
@@ -51,7 +53,7 @@ npm install
 npm run backend:setup:mac        # runs backend/setup.sh
 ```
 
-[`backend/setup.sh`](../backend/setup.sh) follows the same steps as `setup.ps1`, with these
+[`backend/setup.sh`](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/setup.sh) follows the same steps as `setup.ps1`, with these
 differences:
 
 - It requires Apple Silicon. `torch==2.7.1` has no Intel macOS build.
@@ -90,7 +92,7 @@ The app starts the Python backend for you. In development on Windows, the backen
 console window, which shows the backend logs. Until the backend answers, the app window shows
 *"Waiting for backend server..."*.
 
-![App window waiting for the backend](images/startup-waiting.png)
+![App window waiting for the backend](../../assets/screenshots/startup-waiting.png)
 
 ---
 
@@ -102,7 +104,7 @@ A **project** is a folder holding a `graph.json` file, plus the files generated 
 2. Type a **Project Name** and pick a **Location**. The panel shows where the folder will be created.
 3. Click **Create Project**.
 
-![New Project panel](images/new-project.png)
+![New Project panel](../../assets/screenshots/new-project.png)
 
 To reopen a project later, use **File ▾ → Open Project...** and select its `graph.json`, or choose it
 under **Recent Projects**, which holds the last 10 projects.

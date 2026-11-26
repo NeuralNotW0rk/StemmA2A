@@ -1,6 +1,8 @@
-# The interface
+---
+title: The interface
+---
 
-![The main window](../images/main-window.png)
+![The main window](../../../assets/screenshots/main-window.png)
 
 The app has no native menu bar. Every command is in the in-app toolbar or on the right-click menus.
 
@@ -19,7 +21,7 @@ The app has no native menu bar. Every command is in the in-app toolbar or on the
 
 ## Toolbar
 
-![Toolbar with File menu open](../images/toolbar-file-menu.png)
+![Toolbar with File menu open](../../../assets/screenshots/toolbar-file-menu.png)
 
 - **File ▾** has *New Project...*, *Open Project...* and up to 10 **Recent Projects**.
   Click **×** next to a recent project to remove it from the list.
@@ -50,7 +52,7 @@ The app has no native menu bar. Every command is in the in-app toolbar or on the
   | Show/Hide Edge Labels | Labels each edge with what it means, such as *generated*, *binds to* or *parent of*. Spring edges keep their own labels. |
   | Enable/Disable Chronological Layout | Lays generated items out from left to right in creation order. |
 
-![Utilities menu](../images/toolbar-utilities.png)
+![Utilities menu](../../../assets/screenshots/toolbar-utilities.png)
 
 ---
 
@@ -71,7 +73,7 @@ The app has no native menu bar. Every command is in the in-app toolbar or on the
 | Directory | Box with a blue border | Blue |
 | Room | Rounded box with a double grey border, labeled `Name · N inside` | Grey |
 
-![Examples of each node type](../images/node-types.png)
+<!-- screenshot needed: node-types.png (Examples of each node type) -->
 
 ### Edges
 
@@ -105,7 +107,7 @@ When an edge points into every member of a group, it is drawn as a single edge i
 
 A group only accepts a node with the same type, the same prompt and the same inputs as its members.
 
-![Ctrl-dragging a node into a compatible group](../images/ctrl-drag-group.png)
+![Ctrl-dragging a node into a compatible group](../../../assets/screenshots/ctrl-drag-group.png)
 
 ### The radial menu
 
@@ -132,14 +134,14 @@ If the node you right-click is part of a multi-selection, the action applies to 
 **Replicate** reopens the operation that created a node, with that node's settings already filled in.
 Use it to make variations.
 
-![Radial menu on a model node](../images/radial-menu-model.png)
+![Radial menu on a model node](../../../assets/screenshots/radial-menu-model.png)
 
 ### The Operations palette
 
 **Operations…** opens a searchable list of every operation that accepts the node.
 Move with **↑/↓**, run with **Enter**, close with **Esc**.
 
-![Operations palette](../images/operations-palette.png)
+![Operations palette](../../../assets/screenshots/operations-palette.png)
 
 ---
 
@@ -164,7 +166,7 @@ all of them:
   (`start..end:step`). The operation then runs once for **every combination** of the sequence
   values, and all the results go into one new group.
 
-![Pick mode: candidates highlighted, the rest dimmed](../images/pick-mode.png)
+![Pick mode: candidates highlighted, the rest dimmed](../../../assets/screenshots/pick-mode.png)
 
 ---
 
@@ -186,7 +188,7 @@ Use **Cancel All** and **Clear Completed** in the panel header to manage several
 > Jobs queued behind it start once it's done.
 The graph refreshes automatically when a job succeeds.
 
-![Jobs panel with running, finished, and failed jobs](../images/jobs-panel.png)
+![Jobs panel with running, finished, and failed jobs](../../../assets/screenshots/jobs-panel.png)
 
 ---
 
@@ -197,7 +199,7 @@ collapse. The most useful property is **context**: the exact operation and param
 the element. For models, the panel also has a **Share with Engine** button, which makes the model
 available to every project from the **Shared Models** tab of Import Model.
 
-![Element details for a generated audio clip](../images/element-details.png)
+![Element details for a generated audio clip](../../../assets/screenshots/element-details.png)
 
 ---
 
@@ -206,4 +208,4 @@ available to every project from the **Shared Models** tab of Import Model.
 Selecting an audio node loads it and starts playback. The player has play/pause, a seek bar
 (**←/→** seek 5 s when the bar has focus) and volume.
 
-![Audio player](../images/audio-player.png)
+![Audio player](../../../assets/screenshots/audio-player.png)

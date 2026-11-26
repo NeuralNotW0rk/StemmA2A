@@ -1,7 +1,10 @@
 # Screenshot shot list
 
-To add a screenshot, save it in this folder under the exact filename shown below. The docs already
-link to these filenames, so the image appears as soon as the file exists.
+To add a screenshot, save it in this folder under the exact filename shown below. Where a page
+doesn't show the image yet, it has a `<!-- screenshot needed: filename (alt text) -->` comment in
+its place: replace the comment with an image link, such as
+`![alt text](../../../assets/screenshots/filename.png)`. The site build fails on a link to an
+image that doesn't exist, so add the file first.
 
 **Before you start**
 

@@ -1,7 +1,9 @@
-# Remote GPU engine
+---
+title: Remote GPU engine
+---
 
 The desktop app and its host backend can run on a laptop while generation runs on a remote GPU
-machine. The remote side is [engine_service.py](../../backend/engine_service.py). It is a Flask
+machine. The remote side is [engine_service.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/engine_service.py). It is a Flask
 server on port 5001 that wraps a `LocalEngine`, and it is normally run in Docker behind a Cloudflare
 tunnel.
 
@@ -15,7 +17,7 @@ You can build the image on any machine, including one without a GPU:
 npm.cmd run docker:build-gpu
 ```
 
-This runs [build_and_export_image.ps1](../../backend/build_and_export_image.ps1). The script builds
+This runs [build_and_export_image.ps1](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/build_and_export_image.ps1). The script builds
 `execution-engine:latest` for `linux/amd64` and saves it to `execution-engine.tar`. The image is based
 on `nvidia/cuda:12.6.0-devel-ubuntu22.04` with Python 3.10 and torch 2.7.1, and it builds flash-attn
 for SM 7.5–9.0.
@@ -31,7 +33,7 @@ docker load -i /path/to/execution-engine.tar
 cd StemmA2A && docker compose up -d
 ```
 
-[compose.yaml](../../compose.yaml) defines two services:
+[compose.yaml](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/compose.yaml) defines two services:
 
 - **`execution-engine`** has these mounts:
   - `./backend` → `/app` (the code is mounted, not baked into the image)
@@ -40,7 +42,7 @@ cd StemmA2A && docker compose up -d
   - `../neutral-selection`
 
   It needs one NVIDIA GPU and 8 GB of `shm`, and it sets `HF_HUB_OFFLINE=1`. At startup,
-  [entrypoint.sh](../../backend/entrypoint.sh) installs the sibling libraries in editable mode and runs
+  [entrypoint.sh](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/entrypoint.sh) installs the sibling libraries in editable mode and runs
   `diagnose_gpu.py`.
 - **`tunnel`** runs `cloudflared` with `CF_TUNNEL_TOKEN`.
 
@@ -109,7 +111,7 @@ and name it exactly by its UID, such as `f28c7dd48e02c8a6.xxh3_64`. The client's
 engine's "Requesting missing/corrupt assets" line both show the UIDs, and hovering over a transfer
 in the app shows its UID too. The engine scans the inbox every 10 seconds. An entry that is unchanged
 between two scans is moved into `cache/xx/<uid>` and marked as just used. See
-[inbox.py](../../backend/engine/inbox.py).
+[inbox.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/engine/inbox.py).
 - **Copying.** Copy under `<uid>.part` and rename it when the copy finishes. The inbox ignores
   `.part` names, and some copy tools set the final file size before they've written everything.
 - **Checks.** A directory must hash to its name, or it stays in the inbox and the engine logs why. A
@@ -121,7 +123,7 @@ between two scans is moved into `cache/xx/<uid>` and marked as just used. See
 The inbox only fills the cache, so the files can still be evicted. To keep a model permanently, share
 it afterwards with **Share with Engine**; its files are then moved from the cache into the store.
 
-**Ingest script.** [scripts/ingest_model.py](../../backend/scripts/ingest_model.py) computes the
+**Ingest script.** [scripts/ingest_model.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/scripts/ingest_model.py) computes the
 UIDs itself with the model's adapter, copies the files into the store and adds the registry entry, so
 no renaming is needed. It needs the backend's Python environment. Run it in the container with paths
 as the container sees them, or on the host with `LOCAL_DATA_PATH` set to the host data folder. Run it
@@ -134,7 +136,7 @@ service for the model to appear in its shared models list.
 
 The server's asset cache (`<data>/cache/`) is size-capped. Eviction is always recoverable: if an
 evicted file is needed again, `/execute` reports it missing and the client uploads it again. The
-policy in [cache_policy.py](../../backend/engine/cache_policy.py) only looks at each file's size and
+policy in [cache_policy.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/engine/cache_policy.py) only looks at each file's size and
 when it was last used, never at what the file holds.
 
 - **Last use** is the file's modified time. `/execute` and `/download_asset` update it on every hit.
@@ -156,7 +158,7 @@ when it was last used, never at what the file holds.
 
 The cap covers `cache/` only, not `huggingface/` or the other folders in the data root. A sweep runs
 at startup and then on an interval. These settings are read from the host's `.env` through
-[compose.yaml](../../compose.yaml):
+[compose.yaml](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/compose.yaml):
 
 | Variable | Default | Meaning |
 |---|---|---|

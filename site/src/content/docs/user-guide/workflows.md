@@ -1,4 +1,6 @@
-# Workflows
+---
+title: Workflows
+---
 
 - [Import a model](#import-a-model)
 - [Generate](#generate)
@@ -26,7 +28,7 @@ Click **+ Import Model** in the toolbar. The panel has two tabs:
 Importing runs as a job. Large checkpoints take a while because the model is hashed to give it a
 stable ID. When the job finishes, the model appears as a purple circle.
 
-![Import Model, Shared Models tab](../images/import-model.png)
+![Import Model, Shared Models tab](../../../assets/screenshots/import-model.png)
 
 ---
 
@@ -45,7 +47,7 @@ into a single group. StemmA2A labels each member with what makes it different, f
 **Variations:** right-click any generated node and choose **Replicate**. The original form reopens
 with the node's settings filled in.
 
-![A group of generated clips with auto labels](../images/generated-group.png)
+![A group of generated clips with auto labels](../../../assets/screenshots/generated-group.png)
 
 ---
 
@@ -69,7 +71,7 @@ grating under **Gratings (Optional)**. Use **Strength** to dial the effect up, d
 To bring in a grating made elsewhere, right-click the model and choose **Import Grating**, then pick
 the `.safetensors` file.
 
-![Configure Model Bending panel](../images/bend-panel.png)
+![Configure Model Bending panel](../../../assets/screenshots/bend-panel.png)
 
 ---
 
@@ -77,7 +79,7 @@ the `.safetensors` file.
 
 This is StemmA2A's main loop. You evolve **changes to the model**, judged by ear or by eye.
 
-![An evolved lineage: gen-0 individual, scatter group, recombination group](../images/evolution-lineage.png)
+![An evolved lineage: gen-0 individual, scatter group, recombination group](../../../assets/screenshots/evolution-lineage.png)
 
 1. **Pick a starting point.** Generate something you like with the model you want to evolve.
 2. **Scatter it.** Right-click the audio node and choose **Scatter**. The audio is wrapped as a
@@ -106,7 +108,7 @@ This is StemmA2A's main loop. You evolve **changes to the model**, judged by ear
 - Use **Utilities → Hide Evolutionary Edges** when lineage edges clutter the view. Edges still show
   for whatever you select.
 
-![Score popper on an individual](../images/score-popper.png)
+![Score popper on an individual](../../../assets/screenshots/score-popper.png)
 
 ---
 
@@ -144,7 +146,7 @@ artifact's inputs, if those are in the project.
     project next to the current one. The app switches to the new project straight away. The **← Origin**
     button returns you to the original project.
 
-![Inside a room, with doorway nodes and breadcrumb](../images/room-inside.png)
+<!-- screenshot needed: room-inside.png (Inside a room, with doorway nodes and breadcrumb) -->
 
 ---
 

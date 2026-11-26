@@ -385,7 +385,7 @@ class TestRecombinationAPI(unittest.TestCase):
                 self.assertEqual(recombine_ctx.get("crossover_type"), "blend_crossover")
                 self.assertEqual(recombine_ctx.get("selection_type"), "tournament")
                 self.assertEqual(recombine_ctx.get("mutation_rate"), 1.0)
-                self.assertIsNone(recombine_ctx.get("mutated_layers"))
+                self.assertIsNone(recombine_ctx.get("mutated_percent"))
                 self.assertEqual(recombine_ctx.get("offspring_size"), 4)
 
             # Check that child exemplar sub-jobs complete cleanly without spurious audio-to-audio source edges
@@ -402,7 +402,7 @@ class TestRecombinationAPI(unittest.TestCase):
             # Bad strategy names and conflicting mutation settings are rejected before a job starts
             bad_strategy = client.post("/recombine_evolution", json={**payload, "crossover_type": "two_pont"})
             self.assertEqual(bad_strategy.status_code, 400)
-            both_amounts = client.post("/recombine_evolution", json={**payload, "mutated_layers": 2.0})
+            both_amounts = client.post("/recombine_evolution", json={**payload, "mutated_percent": 2.0})
             self.assertEqual(both_amounts.status_code, 400)
 
             # 6. Test /execute_operation with operation="recombine"

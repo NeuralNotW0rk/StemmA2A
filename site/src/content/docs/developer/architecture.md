@@ -1,5 +1,5 @@
-# Architecture
-
+---
+title: Architecture
 ---
 
 ## Processes
@@ -25,15 +25,15 @@
 ```
 
 - **The renderer never calls the backend directly.** Each backend call goes through an
-  `ipcMain.handle` in [src/main/index.ts](../../src/main/index.ts). Those handlers add the Cloudflare
-  Access headers. The IPC surface is listed in [src/preload/index.ts](../../src/preload/index.ts).
+  `ipcMain.handle` in [src/main/index.ts](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/src/main/index.ts). Those handlers add the Cloudflare
+  Access headers. The IPC surface is listed in [src/preload/index.ts](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/src/preload/index.ts).
 - **Electron starts the backend.** It runs `backend/.venv/Scripts/python.exe -u backend/app.py` unless
   `RUN_LOCAL_BACKEND=false`. It then waits on `GET /health`. The renderer polls `/health` every 3 s.
   If `server_instance_id` changes, the backend has restarted, and the renderer unloads the project.
 - **Media loads by path, not by HTTP.** The renderer asks `/audio_path/<id>` or `/image_path/<id>` for
   a path, then the main process reads that file from disk. This only works when the host backend
   shares the same filesystem.
-- **[app.py](../../backend/app.py) is the orchestrator.** It holds the in-memory `ParameterGraph`,
+- **[app.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/app.py) is the orchestrator.** It holds the in-memory `ParameterGraph`,
   guarded by `graph_lock`. It also runs the job registries: `active_jobs` for engine jobs and
   `local_jobs` (the TaskManager) for host jobs.
 - **The engine runs generative models.** `EngineProvider` holds a `LocalEngine` and any
@@ -46,7 +46,7 @@
 
 ## The parameter graph
 
-The graph lives in [backend/param_graph/](../../backend/param_graph/). It is a `networkx.DiGraph`
+The graph lives in [backend/param_graph/](https://github.com/NeuralNotW0rk/StemmA2A/tree/main/backend/param_graph). It is a `networkx.DiGraph`
 wrapped by `ParameterGraph(root)`, where `root` is the project directory.
 
 ### Project layout on disk
@@ -63,7 +63,7 @@ MyProject/
 ```
 
 **Removing an element doesn't delete its files.** Cleanup
-([param_graph/cleanup.py](../../backend/param_graph/cleanup.py)) finds files in `generate/`,
+([param_graph/cleanup.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/param_graph/cleanup.py)) finds files in `generate/`,
 `process/` and `cache/` that nothing references. It treats every string in the in-memory graph,
 `graph.json` and `graph.json.bak` as a possible reference. It matches paths from the managed
 directory onward, so a moved project keeps its files. It also keeps any file whose name, with its
@@ -83,7 +83,7 @@ The retries exist because sync clients such as Proton Drive or OneDrive can hold
 ### Element types
 
 Elements are `@dataclass(kw_only=True)` classes registered with `@register` in
-[param_graph/registry.py](../../backend/param_graph/registry.py). The registry key is the element's
+[param_graph/registry.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/param_graph/registry.py). The registry key is the element's
 `type`, except for models, whose key is `model:<adapter>`.
 
 | Kind | Types | Notes |
@@ -98,7 +98,7 @@ Repair Edges and exemplar inheritance all read it.
 
 ### Migrations
 
-[utils/migrations.py](../../backend/utils/migrations.py) has no schema version. Each migration
+[utils/migrations.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/utils/migrations.py) has no schema version. Each migration
 detects old structure itself and is safe to run again. They all run on `/load_project`. To turn them
 off, set `ENABLE_MIGRATIONS=false`. Migrations that rewrite content first save a
 `graph.json.pre-<name>` backup.
@@ -108,7 +108,7 @@ off, set `ENABLE_MIGRATIONS=false`. Migrations that rewrite content first save a
 ## Storage and IDs
 
 - **UIDs** are `<hex>.xxh3_64` content hashes, produced by `XXH3_64` in
-  [utils/uid.py](../../backend/utils/uid.py). Hash inputs vary: tensors, state dicts, JSON, or whole
+  [utils/uid.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/utils/uid.py). Hash inputs vary: tensors, state dicts, JSON, or whole
   directories.
 - **`path_from_uid(uid)`** returns `cache/<first two hex chars>/<uid>`. Everything that crosses the
   host/engine boundary uses this layout.
@@ -130,8 +130,8 @@ off, set `ENABLE_MIGRATIONS=false`. Migrations that rewrite content first save a
   `encoder` and optional `config_file` as file references. The config can be inline instead (as
   `config`). A file reference names a file in the store by `uid`, or gives a `path` to a file that
   already exists on the engine host. The format is shown in
-  [shared_models.json.example](../../backend/shared_models.json.example), and the code is in
-  [model_store.py](../../backend/engine/model_store.py).
+  [shared_models.json.example](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/shared_models.json.example), and the code is in
+  [model_store.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/engine/model_store.py).
 - **Promotion and demotion.** **Share with Engine** calls `Engine.add_shared_model`. That moves the
   model's files from the cache into `models/` (a remote engine uploads them first if needed) and adds
   the registry entry. `remove_shared_model` does the reverse: the files go back into the cache and
@@ -147,7 +147,7 @@ off, set `ENABLE_MIGRATIONS=false`. Migrations that rewrite content first save a
 ## Operations and jobs
 
 `POST /execute_operation` is the single entry point. It is routed by
-[operations/dispatcher.py](../../backend/operations/dispatcher.py):
+[operations/dispatcher.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/operations/dispatcher.py):
 
 | Kind | Examples | How it runs |
 |---|---|---|
@@ -178,14 +178,14 @@ where k grows with log10(n).
 If `backend/data/semantic_transitions_bank.pt` exists, each audio spring edge also gets a
 `source_label`. The label is the nearest text label to the embedding difference between the two
 clips. To build that file, run
-[scripts/precompute_label_bank.py](../../backend/scripts/precompute_label_bank.py) on
+[scripts/precompute_label_bank.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/scripts/precompute_label_bank.py) on
 `backend/data/semantic_transitions.txt`.
 
 ---
 
 ## Evolution internals
 
-[evolution/lora_genome.py](../../backend/evolution/lora_genome.py) defines the genome. The
+[evolution/lora_genome.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/evolution/lora_genome.py) defines the genome. The
 evolutionary operators come from the sibling `neutral-selection` library.
 
 - **`LoRAGene`** holds `address`, `lora_down`, `lora_up`, `activation` (±1, stored as a tensor so
@@ -193,12 +193,16 @@ evolutionary operators come from the sibling `neutral-selection` library.
 - **Genes are stored normalized.** `down` is scaled by `1/sqrt(fan_in)` and `up` by `sqrt(3/rank)`.
   As a result, one σ means the same relative perturbation in wide and narrow layers.
 - **`LoRAMutation`** picks whole genes, then adds Gaussian noise to every weight of each picked gene.
-  The per-gene probability is either a fixed `mutation_rate`, or `mutated_layers` divided by the
-  number of genes that can be perturbed, so the expected number changed is the same for any model.
-  Both scatter and recombine forms set `mutated_layers` (default 2), and `resolve_mutation_amount`
-  in `lora_genome.py` reads either setting for both operations. Scatter also sets
+  The genes are picked by either `mutated_fraction`, which picks exactly
+  `round(fraction × active genes)` genes uniformly at random, or a fixed per-gene `mutation_rate`
+  (kept for API callers), which changes a random number of genes.
+  Both scatter and recombine forms set `mutated_percent` (0–100; default 95 for scatter, 5 for
+  recombine), and
+  `resolve_mutation_amount` in `lora_genome.py` turns it into a fraction for both operations. The old
+  `mutated_layers` (an expected count) is rejected with an error. Scatter also sets
   `min_mutated_layers=1`, so every scatter child differs from its parent; recombine leaves the floor at
-  0. Mutation never switches genes
+  0. Each scatter child records `mutated_percent`, the resolved `mutated_layers` count and
+  `active_layers` in its `scatter_operation` context. Mutation never switches genes
   on or off, and genes that are already off are left unchanged. (A random on/off toggle was removed
   in November 2026 because it did little in short lineages; `activation` stays in the genome so
   existing files and IDs are unchanged.)
@@ -212,7 +216,7 @@ evolutionary operators come from the sibling `neutral-selection` library.
   in a `finally` block.
 
 Lineage is recorded as `parent` edges, `scatter_operation.parent_id`, and `lineage.parent_ids`.
-[operations/evolution/resolution.py](../../backend/operations/evolution/resolution.py) walks that
+[operations/evolution/resolution.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/operations/evolution/resolution.py) walks that
 lineage to find exemplars and to collect exemplar presets.
 
 ---
@@ -239,14 +243,14 @@ The remote engine's API is listed in [remote-engine.md](remote-engine.md).
 
 ## Frontend
 
-- Svelte 5 with runes only. The rules are in [AGENTS.md](../../.agents/AGENTS.md).
-- [App.svelte](../../src/renderer/src/App.svelte) owns the layout and the panel routing.
-- [ParameterGraph.svelte](../../src/renderer/src/components/graph/ParameterGraph.svelte) wraps
+- Svelte 5 with runes only. The rules are in [AGENTS.md](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/.agents/AGENTS.md).
+- [App.svelte](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/src/renderer/src/App.svelte) owns the layout and the panel routing.
+- [ParameterGraph.svelte](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/src/renderer/src/components/graph/ParameterGraph.svelte) wraps
   cytoscape. It uses the fcose layout, the cxtmenu radial menus and popper. The radial menu entries
   are defined there, and the pinned operations are in `PINNED_OPERATIONS`.
-- Node and edge styles are in [Style.ts](../../src/renderer/src/components/graph/Style.ts). The color
-  tokens are in [base.css](../../src/renderer/src/assets/base.css).
-- [DynamicForm.svelte](../../src/renderer/src/components/DynamicForm.svelte) renders the backend form
+- Node and edge styles are in [Style.ts](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/src/renderer/src/components/graph/Style.ts). The color
+  tokens are in [base.css](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/src/renderer/src/assets/base.css).
+- [DynamicForm.svelte](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/src/renderer/src/components/DynamicForm.svelte) renders the backend form
   configs (see [extending.md](extending.md#form-config-schema)).
-- Jobs: [utils/job-management.ts](../../src/renderer/src/utils/job-management.ts).
-  Rooms: [utils/rooms.ts](../../src/renderer/src/utils/rooms.ts).
+- Jobs: [utils/job-management.ts](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/src/renderer/src/utils/job-management.ts).
+  Rooms: [utils/rooms.ts](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/src/renderer/src/utils/rooms.ts).

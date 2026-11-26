@@ -308,44 +308,60 @@ class TestLoRAEvolution(unittest.TestCase):
         snapped = mutate(blended, get_lora_mutation_strategy(noise_scale=0.0))
         self.assertEqual([g.activation.item() for g in snapped], [1.0, 1.0, 1.0, 1.0])
 
-    def test_mutated_layers_are_per_offspring(self) -> None:
-        """Verify mutated_layers sets the expected number of perturbed genes, independent of genome size."""
+    def test_mutated_fraction_is_an_exact_share(self) -> None:
+        """Verify mutated_fraction perturbs exactly round(fraction * active) genes in every offspring."""
         random.seed(0)
         torch.manual_seed(0)
-        for gene_count in (20, 400):
+        for gene_count, expected in ((20, 1), (400, 20), (325, 16)):
             genome = LoRAGenome([
                 PerturbationGene(f"l{i}", torch.ones(1, 2), torch.ones(2, 1), True) for i in range(gene_count)
             ])
-            strategy = get_lora_mutation_strategy(noise_scale=0.1, mutated_layers=2.0)
-            trials = 500
-            total = 0
-            for _ in range(trials):
+            strategy = get_lora_mutation_strategy(noise_scale=0.1, mutated_fraction=0.05)
+            self.assertEqual(strategy.mutated_layer_count(gene_count), expected)
+            picked_sets = set()
+            for _ in range(20):
                 child = mutate(genome, strategy)
-                total += sum(1 for p, c in zip(genome, child) if c.lora_down is not p.lora_down)
-            self.assertAlmostEqual(total / trials, 2.0, delta=0.25)
+                changed = tuple(i for i, (p, c) in enumerate(zip(genome, child)) if c.lora_down is not p.lora_down)
+                self.assertEqual(len(changed), expected)
+                picked_sets.add(changed)
+            # The count is fixed; which layers are picked varies
+            self.assertGreater(len(picked_sets), 1)
 
-        # The count is spread over the active genes only
+        # The share is taken of the active genes only
         mixed = LoRAGenome([
             PerturbationGene(f"l{i}", torch.ones(1, 2), torch.ones(2, 1), i < 2) for i in range(10)
         ])
-        child = mutate(mixed, get_lora_mutation_strategy(noise_scale=0.1, mutated_layers=2.0))
+        child = mutate(mixed, get_lora_mutation_strategy(noise_scale=0.1, mutated_fraction=1.0))
         changed = [c.lora_down is not p.lora_down for p, c in zip(mixed, child)]
         self.assertEqual(changed, [True, True] + [False] * 8)
 
-        # More layers requested than genes: every gene is perturbed
-        small = LoRAGenome([PerturbationGene("l0", torch.ones(1, 2), torch.ones(2, 1), True)])
-        child = mutate(small, get_lora_mutation_strategy(noise_scale=0.1, mutated_layers=5.0))
-        self.assertIsNot(child[0].lora_down, small[0].lora_down)
-
     def test_mutation_amount_must_be_given_once(self) -> None:
-        """Verify mutation_rate and mutated_layers are mutually exclusive."""
+        """Verify mutation_rate and mutated_fraction are mutually exclusive and range-checked."""
         with self.assertRaises(ValueError):
-            get_lora_mutation_strategy(mutation_rate=0.5, mutated_layers=2.0)
+            get_lora_mutation_strategy(mutation_rate=0.5, mutated_fraction=0.1)
         with self.assertRaises(ValueError):
-            get_lora_mutation_strategy(mutated_layers=-1.0)
+            get_lora_mutation_strategy(mutated_fraction=-0.1)
+        with self.assertRaises(ValueError):
+            get_lora_mutation_strategy(mutated_fraction=1.5)
+        with self.assertRaises(ValueError):
+            get_lora_mutation_strategy(mutation_rate=0.5).mutated_layer_count(10)
+
+    def test_resolve_mutation_amount(self) -> None:
+        """Verify mutated_percent converts to a fraction, defaults apply, and mutated_layers is rejected."""
+        from evolution.lora_genome import resolve_mutation_amount, DEFAULT_MUTATED_PERCENT
+        self.assertEqual(resolve_mutation_amount({"mutated_percent": 10.0}), (None, 0.1))
+        self.assertEqual(resolve_mutation_amount({"mutation_rate": 0.3}), (0.3, None))
+        self.assertEqual(resolve_mutation_amount({}), (None, DEFAULT_MUTATED_PERCENT / 100.0))
+        self.assertEqual(resolve_mutation_amount({}, default_percent=95.0), (None, 0.95))
+        with self.assertRaisesRegex(ValueError, "not both"):
+            resolve_mutation_amount({"mutation_rate": 0.3, "mutated_percent": 10.0})
+        with self.assertRaisesRegex(ValueError, "replaced by mutated_percent"):
+            resolve_mutation_amount({"mutated_layers": 2.0})
+        with self.assertRaises(ValueError):
+            resolve_mutation_amount({"mutated_percent": 150.0})
 
     def test_min_mutated_layers_floor(self) -> None:
-        """Verify min_mutated_layers tops picks up to the floor, uses only active genes, and caps at the eligible count."""
+        """Verify min_mutated_layers raises the pick count to the floor, uses only active genes, and caps at the eligible count."""
         genes = [LoRAGene(f"layer_{i}", torch.ones((2, 2)), torch.ones((2, 2)), True) for i in range(6)]
         genes.append(LoRAGene("layer_off", torch.ones((2, 2)), torch.ones((2, 2)), False))
         genome = LoRAGenome(genes)
@@ -356,17 +372,20 @@ class TestLoRAEvolution(unittest.TestCase):
                 if not torch.equal(new.lora_down, old.lora_down)
             ]
 
-        exactly_one = get_lora_mutation_strategy(noise_scale=0.1, mutated_layers=0.0, min_mutated_layers=1)
-        for _ in range(20):
-            picked = changed(exactly_one(genome))
-            self.assertEqual(len(picked), 1)
-            self.assertNotEqual(picked[0], "layer_off")
+        for strategy in (
+            get_lora_mutation_strategy(noise_scale=0.1, mutated_fraction=0.0, min_mutated_layers=1),
+            get_lora_mutation_strategy(noise_scale=0.1, mutation_rate=0.0, min_mutated_layers=1),
+        ):
+            for _ in range(20):
+                picked = changed(strategy(genome))
+                self.assertEqual(len(picked), 1)
+                self.assertNotEqual(picked[0], "layer_off")
 
-        capped = get_lora_mutation_strategy(noise_scale=0.1, mutated_layers=0.0, min_mutated_layers=50)
+        capped = get_lora_mutation_strategy(noise_scale=0.1, mutated_fraction=0.0, min_mutated_layers=50)
         self.assertEqual(sorted(changed(capped(genome))), [f"layer_{i}" for i in range(6)])
 
         with self.assertRaises(ValueError):
-            get_lora_mutation_strategy(mutated_layers=1.0, min_mutated_layers=-1)
+            get_lora_mutation_strategy(mutated_fraction=0.1, min_mutated_layers=-1)
 
     def test_create_initial_population(self) -> None:
         """Verify LoRAGenome.create_initial_population generates expected copies and mutations."""
@@ -1190,7 +1209,7 @@ class TestLoRAEvolution(unittest.TestCase):
             shutil.rmtree(tmp_dir)
 
     def test_scatter_masks_mutation_to_a_few_layers(self) -> None:
-        """Verify scatter uses Recombine's layer masking: with mutated_layers set, most layers are copied unchanged."""
+        """Verify scatter masks mutation by percentage: each child changes exactly the resolved layer count."""
         from typing import Any
         import tempfile
         import shutil
@@ -1241,7 +1260,7 @@ class TestLoRAEvolution(unittest.TestCase):
                 parent_ids=[parent_uid],
                 offspring_size=8,
                 noise_scale=0.1,
-                mutated_layers=1.0,
+                mutated_percent=1.0,
                 generation_context={},
                 param_graph=g,
                 local_jobs=local_jobs,
@@ -1249,26 +1268,27 @@ class TestLoRAEvolution(unittest.TestCase):
             )
             self.assertEqual(local_jobs["mask_job"]["status"], "completed")
             child_ids = local_jobs["mask_job"]["result"]["individual_ids"]
-            # The one-layer floor means no child is a copy of the parent, so none is discarded
+            # 1% of 16 layers rounds to 0; the one-layer floor means no child is a copy, so none is discarded
             self.assertEqual(len(child_ids), 8)
 
             parent_genes = {gene.address: gene for gene in genome}
             for child_id in child_ids:
                 child = g.get_element(child_id)
-                self.assertEqual(child.context["scatter_operation"]["mutated_layers"], 1.0)
-                self.assertIsNone(child.context["scatter_operation"]["mutation_rate"])
+                scatter_ctx = child.context["scatter_operation"]
+                self.assertEqual(scatter_ctx["mutated_percent"], 1.0)
+                self.assertEqual(scatter_ctx["mutated_layers"], 1)
+                self.assertEqual(scatter_ctx["active_layers"], layer_count)
+                self.assertIsNone(scatter_ctx["mutation_rate"])
                 changed = [
                     gene.address for gene in LoRAGenome.load(child.file.path)
                     if not torch.equal(gene.lora_down, parent_genes[gene.address].lora_down)
                 ]
-                # Every child kept differs from the parent, but only in a few layers
-                self.assertGreater(len(changed), 0)
-                self.assertLess(len(changed), layer_count // 2)
+                self.assertEqual(len(changed), 1)
         finally:
             shutil.rmtree(tmp_dir)
 
     def test_scatter_dispatch_rejects_rate_and_layers_together(self) -> None:
-        """Verify scatter returns 400 when both mutation_rate and mutated_layers are given."""
+        """Verify scatter returns 400 when both mutation_rate and mutated_percent are given."""
         import asyncio
         from unittest.mock import patch
         from operations.evolution.scatter import dispatch_scatter_operation
@@ -1279,7 +1299,7 @@ class TestLoRAEvolution(unittest.TestCase):
             "operations.evolution.scatter.extract_individual_parent_ids", return_value=["parent_a"]
         ):
             body, status = asyncio.run(dispatch_scatter_operation(
-                {"parents": ["parent_a"], "mutation_rate": 0.5, "mutated_layers": 2.0},
+                {"parents": ["parent_a"], "mutation_rate": 0.5, "mutated_percent": 2.0},
                 param_graph=graph,
                 engine_provider=MagicMock(),
             ))

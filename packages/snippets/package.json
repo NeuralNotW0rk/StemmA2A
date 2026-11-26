@@ -1,0 +1,13 @@
+{
+  "name": "@stemma2a/snippets",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Embeddable StemmA2A examples for the docs site: real renderer components driven by recorded scenes",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "svelte": "^5.43.6"
+  }
+}

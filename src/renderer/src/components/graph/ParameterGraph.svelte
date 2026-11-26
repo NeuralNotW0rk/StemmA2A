@@ -19,6 +19,13 @@
   import { GROUPING_CONFIG } from '../../utils/app-config'
   import { projectRoomView } from '../../utils/rooms'
 
+  interface FitPadding {
+    top: number
+    bottom: number
+    left: number
+    right: number
+  }
+
   interface Props {
     graphData?: {
       elements: cytoscape.ElementDefinition[] | cytoscape.ElementsDefinition
@@ -31,6 +38,9 @@
     chronologicalConstraint?: boolean
     hideEvolutionaryEdges?: boolean
     hideAllEdges?: boolean
+    // Viewport padding when fitting the graph. By default room is left for the app's side panels;
+    // embeds without those panels (the docs site) pass their own
+    fitPadding?: FitPadding
     operations?: any[]
     onaudioSelect?: (data: any) => void
     onexport?: (data: { names: string[]; isGroup?: boolean }) => void
@@ -70,6 +80,7 @@
     chronologicalConstraint = false,
     hideEvolutionaryEdges = false,
     hideAllEdges = false,
+    fitPadding,
     operations: operationsProp = [],
     onaudioSelect,
     onimportGrating,
@@ -1567,7 +1578,8 @@
     })
   }
 
-  function getDynamicPadding(): { top: number; bottom: number; left: number; right: number } {
+  function getDynamicPadding(): FitPadding {
+    if (fitPadding) return fitPadding
     const screenWidth = typeof window !== 'undefined' ? window.innerWidth : 1200
     // ~320px panel + ~30px for margins/gaps. Limit to 30% of screen to keep graph visible on smaller resolutions.
     const sidePadding = Math.min(350, screenWidth * 0.3)

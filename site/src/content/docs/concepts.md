@@ -1,5 +1,5 @@
-# Core concepts
-
+---
+title: Core concepts
 ---
 
 ## The big idea
@@ -17,7 +17,7 @@ StemmA2A also lets you vary the **model itself**. It does this in two ways:
 Everything you make is a node in one **parameter graph**. The edges between nodes record where each
 thing came from.
 
-![A project graph with models, generated audio, a grating, and an evolved lineage](images/overview.png)
+![A project graph with models, generated audio, a grating, and an evolved lineage](../../assets/screenshots/overview.png)
 
 ---
 

@@ -30,9 +30,13 @@ from .resolution import extract_individual_parent_ids, reject_legacy_baseline, r
 from .wrap_individual import wrap_precursor_as_individual
 
 
-# Every scatter offspring has at least this many layers mutated, so none is a plain copy of its parent.
-# This is what sets scatter apart from Recombine's mutation step, which may leave a layer set untouched.
+# Every scatter offspring has at least this many layers mutated, so none is a plain copy of its parent,
+# even when Mutated Layers (%) rounds to zero on a small genome. Recombine has no floor.
 SCATTER_MIN_MUTATED_LAYERS = 1
+
+# Scatter mutates nearly every layer by default, as the first scatters from a baseline did when they
+# noised every layer and toggled about 5% off (a switched-off layer sounds like an unmutated one)
+SCATTER_DEFAULT_MUTATED_PERCENT = 95.0
 
 
 @dataclass
@@ -87,7 +91,7 @@ def scatter_evolution_task(
     offspring_size: int,
     noise_scale: float,
     mutation_rate: Optional[float] = None,
-    mutated_layers: Optional[float] = None,
+    mutated_percent: Optional[float] = None,
     generation_context: Optional[dict[str, Any]] = None,
     generate_exemplars: bool = False,
     param_graph: Any = None,
@@ -216,14 +220,14 @@ def scatter_evolution_task(
 
         group_id = scatter_group.id
 
-        mutation_rate, mutated_layers = resolve_mutation_amount({
+        mutation_rate, mutated_fraction = resolve_mutation_amount({
             "mutation_rate": mutation_rate,
-            "mutated_layers": mutated_layers,
-        })
+            "mutated_percent": mutated_percent,
+        }, default_percent=SCATTER_DEFAULT_MUTATED_PERCENT)
         mutation_strategy = get_lora_mutation_strategy(
             noise_scale=noise_scale,
             mutation_rate=mutation_rate,
-            mutated_layers=mutated_layers,
+            mutated_fraction=mutated_fraction,
             min_mutated_layers=SCATTER_MIN_MUTATED_LAYERS,
         )
 
@@ -264,11 +268,18 @@ def scatter_evolution_task(
             os.makedirs(output_dir, exist_ok=True)
             saved_genome_path = output_dir / f"{child_ind_id}.safetensors"
 
+            # Records the resolved layer count too, so the offspring shows what the percentage meant for this genome
+            active_layers = sum(1 for gene in parent_genome if gene.active)
             child_context = copy.deepcopy(merged_context)
             child_context["scatter_operation"] = {
                 "noise_scale": noise_scale,
                 "mutation_rate": mutation_rate,
-                "mutated_layers": mutated_layers,
+                "mutated_percent": None if mutated_fraction is None else mutated_fraction * 100.0,
+                "mutated_layers": (
+                    None if mutated_fraction is None
+                    else mutation_strategy.mutated_layer_count(active_layers)
+                ),
+                "active_layers": active_layers,
                 "parent_id": selected_parent.id,
                 "generation": next_generation
             }
@@ -471,20 +482,22 @@ async def dispatch_scatter_operation(
             value = params.get(key)
         return float(value) if value is not None else None
 
-    # Same layer masking as Recombine: mutated_layers is the form's setting, mutation_rate an API override
+    # Same layer masking as Recombine: mutated_percent is the form's setting, mutation_rate an API override
     try:
-        mutation_rate, mutated_layers = resolve_mutation_amount({
+        mutation_rate, mutated_fraction = resolve_mutation_amount({
             "mutation_rate": _optional_numeric_param("mutation_rate"),
+            "mutated_percent": _optional_numeric_param("mutated_percent"),
             "mutated_layers": _optional_numeric_param("mutated_layers"),
-        })
+        }, default_percent=SCATTER_DEFAULT_MUTATED_PERCENT)
         get_lora_mutation_strategy(
             noise_scale=noise_scale,
             mutation_rate=mutation_rate,
-            mutated_layers=mutated_layers,
+            mutated_fraction=mutated_fraction,
             min_mutated_layers=SCATTER_MIN_MUTATED_LAYERS,
         )
     except ValueError as error:
         return {"error": str(error)}, 400
+    mutated_percent = None if mutated_fraction is None else mutated_fraction * 100.0
 
     generation_context = data.get("generation_context") or params.get("generation_context") or {}
     merged_generation_context = {**params, **generation_context}
@@ -527,7 +540,7 @@ async def dispatch_scatter_operation(
             offspring_size=offspring_size,
             noise_scale=noise_scale,
             mutation_rate=mutation_rate,
-            mutated_layers=mutated_layers,
+            mutated_percent=mutated_percent,
             generation_context=merged_generation_context,
             generate_exemplars=generate_exemplars,
             param_graph=param_graph,
@@ -574,7 +587,7 @@ class ScatterOperation(Operation):
             offspring_size=kwargs.get("offspring_size", 5),
             noise_scale=kwargs.get("noise_scale", 0.1),
             mutation_rate=kwargs.get("mutation_rate"),
-            mutated_layers=kwargs.get("mutated_layers"),
+            mutated_percent=kwargs.get("mutated_percent"),
             generation_context=kwargs.get("generation_context", {}),
             generate_exemplars=kwargs.get("generate_exemplars", False),
             param_graph=kwargs.get("param_graph"),

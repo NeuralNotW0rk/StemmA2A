@@ -53,6 +53,11 @@ def size_summary(sizes: list[int]) -> dict[str, float | int] | None:
             "min_kb": round(min(sizes) / 1024, 1), "max_kb": round(max(sizes) / 1024, 1)}
 
 
+def grating_elements(grating: dict[str, Any]) -> list[dict[str, Any]]:
+    """A grating's per-layer entries. Nodes written before the rename use the old key "prisms"."""
+    return grating.get("elements") or grating.get("prisms") or []
+
+
 def timing_summary(nodes: list[dict[str, Any]], model_names: dict[str, str | None]) -> dict[str, Any]:
     """Engine compute time per (operation, model), from artifacts that recorded it."""
     times: dict[str, list[float]] = {}
@@ -77,7 +82,7 @@ def summarize(project: Path) -> dict[str, Any]:
     individuals = by_type.get("individual", [])
     generations = [i["generation"] for i in individuals if isinstance(i.get("generation"), int)]
     gratings = by_type.get("grating", [])
-    kernels = Counter(p.get("kernel_type") for g in gratings for p in g.get("prisms") or [])
+    kernels = Counter(p.get("kernel_type") for g in gratings for p in grating_elements(g))
     audio = by_type.get("audio", [])
     durations = [a["duration"] for a in audio if isinstance(a.get("duration"), (int, float))]
     model_names = {m["id"]: m.get("name") for m in by_type.get("model", [])}
@@ -106,7 +111,7 @@ def summarize(project: Path) -> dict[str, Any]:
         "gratings": {
             "count": len(gratings),
             "kernel_types": dict(kernels),
-            "prisms_per_grating": [len(g.get("prisms") or []) for g in gratings],
+            "elements_per_grating": [len(grating_elements(g)) for g in gratings],
             "files": size_summary([s for g in gratings if (s := file_size(g, missing)) is not None]),
         },
         "audio": {"count": len(audio), "total_minutes": round(sum(durations) / 60, 1),

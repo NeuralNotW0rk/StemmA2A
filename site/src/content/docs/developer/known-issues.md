@@ -1,4 +1,6 @@
-# Known issues
+---
+title: Known issues
+---
 
 These issues were found while writing the documentation (October 2026). They have not been fixed yet.
 Delete each entry once it is resolved.

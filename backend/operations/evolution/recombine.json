@@ -122,26 +122,26 @@
       "allowSequence": false
     },
     {
-      "name": "mutated_layers",
+      "name": "mutated_percent",
       "type": "float",
-      "label": "Mutated Layers per Offspring (expected)",
-      "description": "Mutation picks layers, not individual weights. Each offspring has, on average, this many layers picked at random, and every weight in a picked layer gets noise (Mutation Strength below); the other layers are copied unchanged. The count is the same whatever the model's size. It is an average, so some offspring get more and some none.",
-      "defaultValue": 2.0,
+      "label": "Mutated Layers (% of the model's layers)",
+      "description": "Mutation picks whole layers, not individual weights. After crossover, each offspring gets exactly this share of its active layers, picked at random, and every weight in a picked layer gets noise (Mutation Strength below); the other layers are copied unchanged. The layer count depends on the grating (Stable Audio 3 Medium genomes have had 178 or 325), so 5% is about 9 to 16. At 0, offspring differ from their parents only through crossover.",
+      "defaultValue": 5.0,
       "min": 0.0,
-      "max": 50.0,
+      "max": 100.0,
       "step": 0.5,
       "allowSequence": false
     },
     {
       "name": "noise_scale",
       "type": "float",
-      "disable_if": {"mutated_layers": 0},
+      "disable_if": {"mutated_percent": 0},
       "label": "Mutation Strength (σ, in units of each layer's natural scale)",
       "description": "How much each layer picked for mutation changes. Gaussian noise with standard deviation σ is added to every weight of the layer, in units of the layer's natural weight scale, which is set from the layer's width, so the same σ moves wide and narrow layers comparably. A fresh layer's weights are about 0.6 in these units, so 0.05 is a small step.",
       "conditionalProps": [
         {
-          "show_if": {"mutated_layers": 0},
-          "description": "Greyed out at 0 Mutated Layers: no layer is perturbed, so the strength has nothing to scale."
+          "show_if": {"mutated_percent": 0},
+          "description": "Greyed out at 0% Mutated Layers: no layer is perturbed, so the strength has nothing to scale."
         }
       ],
       "defaultValue": 0.05,

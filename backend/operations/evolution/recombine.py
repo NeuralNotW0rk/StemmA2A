@@ -35,7 +35,7 @@ from evolution.lora_genome import (
     LoRAGenome,
     get_lora_mutation_strategy,
     get_lora_crossover_strategy,
-    DEFAULT_MUTATED_LAYERS,
+    DEFAULT_MUTATED_PERCENT,
     resolve_mutation_amount,
 )
 from utils.uid import XXH3_64
@@ -286,11 +286,11 @@ def recombine_evolution_task(
         )
 
         noise_scale = float(mutation_cfg.get("noise_scale", merged_context.get("noise_scale", 0.05)))
-        mutation_rate, mutated_layers = resolve_mutation_amount(mutation_cfg)
+        mutation_rate, mutated_fraction = resolve_mutation_amount(mutation_cfg)
         mutation_strat = get_lora_mutation_strategy(
             noise_scale=noise_scale,
             mutation_rate=mutation_rate,
-            mutated_layers=mutated_layers,
+            mutated_fraction=mutated_fraction,
         )
 
         offspring_records: list[RecombinedOffspring] = recombine_offspring(
@@ -356,7 +356,7 @@ def recombine_evolution_task(
                 "selection_type": selection_cfg.get("type", "tournament") if isinstance(selection_cfg, dict) else str(selection_cfg),
                 "default_fitness": default_fitness,
                 "mutation_rate": mutation_rate,
-                "mutated_layers": mutated_layers,
+                "mutated_percent": None if mutated_fraction is None else mutated_fraction * 100.0,
                 "crossover_prob": crossover_prob,
                 "elitism": elitism,
                 "selection_cfg": selection_cfg,
@@ -569,6 +569,7 @@ async def dispatch_recombine_operation(
 
     mutation_cfg = data.get("mutation") or params.get("mutation") or {
         "mutation_rate": _optional_numeric_param("mutation_rate"),
+        "mutated_percent": _optional_numeric_param("mutated_percent"),
         "mutated_layers": _optional_numeric_param("mutated_layers"),
         "noise_scale": _numeric_param("noise_scale", 0.05),
     }
@@ -678,7 +679,7 @@ class RecombineOperation(Operation):
             offspring_size=kwargs.get("offspring_size"),
             selection_cfg=kwargs.get("selection_cfg", {"type": "tournament", "tournament_size": 3}),
             crossover_cfg=kwargs.get("crossover_cfg", {"type": "two_point"}),
-            mutation_cfg=kwargs.get("mutation_cfg", {"mutated_layers": DEFAULT_MUTATED_LAYERS}),
+            mutation_cfg=kwargs.get("mutation_cfg", {"mutated_percent": DEFAULT_MUTATED_PERCENT}),
             crossover_prob=kwargs.get("crossover_prob", 1.0),
             elitism=kwargs.get("elitism", 0),
             generation_context=kwargs.get("generation_context", {}),
