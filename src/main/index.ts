@@ -734,6 +734,16 @@ app.whenReady().then(async (): Promise<void> => {
     }
   })
 
+  // Rejects on failure, so the renderer can show why the text couldn't be read
+  ipcMain.handle('getTextFile', async (_event: unknown, text_id: string): Promise<string> => {
+    const response = await fetchWithAuth(`${BACKEND_URL}/text_content/${text_id}`)
+    const body = (await response.json()) as { text?: string; error?: string }
+    if (!response.ok || typeof body.text !== 'string') {
+      throw new Error(body.error || `Failed to read text '${text_id}' (status ${response.status}).`)
+    }
+    return body.text
+  })
+
   ipcMain.handle(
     'loadProject',
     async (_event, projectData: { project_path?: string; project_name?: string }) => {

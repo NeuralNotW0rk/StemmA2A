@@ -14,11 +14,13 @@ from diffracture.registry import get_element as get_bending_element_cls
 
 from .model_adapters.stable_audio_adapter import StableAudioAdapter
 from .model_adapters.stylegan_adapter import StyleGANAdapter
+from .model_adapters.hf_causal_lm_adapter import HFCausalLMAdapter
 from .model_cache import ModelCache
 
 ADAPTER_REGISTRY = {
     'stable_audio_tools': StableAudioAdapter,
-    'stylegan2': StyleGANAdapter
+    'stylegan2': StyleGANAdapter,
+    'hf_causal_lm': HFCausalLMAdapter
 }
 
 class Engine(ABC):

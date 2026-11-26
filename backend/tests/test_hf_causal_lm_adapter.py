@@ -1,0 +1,410 @@
+import asyncio
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import torch
+
+backend_dir = Path(__file__).resolve().parent.parent
+if str(backend_dir) not in sys.path:
+    sys.path.insert(0, str(backend_dir))
+
+from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
+from transformers import PreTrainedTokenizerFast, Qwen2Config, Qwen2ForCausalLM
+
+from diffracture.actant import Actant
+from diffracture.topology.bending import AblateElement
+from diffracture.topology.grating import Grating
+from diffracture.topology.lora import LoRAElement, find_lora_targets
+from engine.model_adapters.hf_causal_lm_adapter import HFCausalLMAdapter, validate_checkpoint_dir
+from param_graph.elements.artifacts.grating_element import Grating as GratingArtifact
+from param_graph.elements.artifacts.text_element import Text
+from param_graph.elements.base_elements import Asset
+from utils.uid import UIDMismatchError, XXH3_64, path_from_uid
+
+SPECIAL_TOKENS = ["<|endoftext|>", "<|im_start|>", "<|im_end|>"]
+CORPUS = ["tell me a short story about the lighthouse keeper and the sea at night. user assistant system"] * 20
+CHAT_TEMPLATE = (
+    "{% for message in messages %}<|im_start|> {{ message['role'] }} {{ message['content'] }} <|im_end|> "
+    "{% endfor %}{% if add_generation_prompt %}<|im_start|> assistant {% endif %}"
+)
+
+
+def write_tiny_model(folder: Path, chat_template: str | None = CHAT_TEMPLATE) -> None:
+    """
+    Saves a randomly initialised two-layer Qwen2 and a tiny tokenizer as a Hugging Face model folder. The
+    tokenizer is a byte-level BPE like Qwen's, since AutoTokenizer loads any qwen2 folder as a Qwen2Tokenizer.
+    """
+    tokenizer_object = Tokenizer(models.BPE())
+    tokenizer_object.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
+    tokenizer_object.decoder = decoders.ByteLevel()
+    trainer = trainers.BpeTrainer(
+        vocab_size=300, special_tokens=SPECIAL_TOKENS, initial_alphabet=pre_tokenizers.ByteLevel.alphabet()
+    )
+    tokenizer_object.train_from_iterator(CORPUS, trainer)
+    tokenizer = PreTrainedTokenizerFast(
+        tokenizer_object=tokenizer_object,
+        pad_token="<|endoftext|>",
+        eos_token="<|im_end|>",
+    )
+    vocab = tokenizer.get_vocab()
+    if chat_template:
+        tokenizer.chat_template = chat_template
+    tokenizer.save_pretrained(folder)
+
+    torch.manual_seed(0)
+    config = Qwen2Config(
+        vocab_size=len(vocab),
+        hidden_size=32,
+        intermediate_size=64,
+        num_hidden_layers=2,
+        num_attention_heads=4,
+        num_key_value_heads=2,
+        max_position_embeddings=128,
+        tie_word_embeddings=True,
+        eos_token_id=vocab["<|im_end|>"],
+        pad_token_id=vocab["<|endoftext|>"],
+    )
+    Qwen2ForCausalLM(config).save_pretrained(folder, safe_serialization=True)
+
+
+class HFCausalLMTestCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp())
+        self.model_dir = self.tmp / "tiny-qwen"
+        write_tiny_model(self.model_dir)
+        self.adapter = HFCausalLMAdapter()
+        self.adapter.device = "cpu"
+        self.adapter.dtype = torch.float32
+        self.info = self.adapter.register_model(source="local", checkpoint_path=str(self.model_dir), name="Tiny")
+
+    def tearDown(self) -> None:
+        self.adapter.cleanup()
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def generate(self, **kwargs: object) -> tuple[Text, str]:
+        params = {"prompt": "tell me a story", "max_new_tokens": 12, "temperature": 0.0, **kwargs}
+        return self.adapter.generate(**params)
+
+
+class TestRegistration(HFCausalLMTestCase):
+    def test_model_is_identified_by_folder_contents(self) -> None:
+        expected = XXH3_64().from_directory(self.model_dir)
+        self.assertEqual(self.info.id, expected)
+        self.assertEqual(self.info.checkpoint.uid, expected)
+        self.assertEqual(self.info.adapter, "hf_causal_lm")
+        self.assertEqual(self.info.output_type, "text")
+        self.assertEqual(self.info.config["architectures"], ["Qwen2ForCausalLM"])
+        self.assertGreater(self.info.checkpoint.size, 0)
+
+    def test_folder_without_safetensors_is_rejected(self) -> None:
+        for weights in self.model_dir.glob("*.safetensors"):
+            weights.unlink()
+        with self.assertRaisesRegex(FileNotFoundError, "safetensors"):
+            validate_checkpoint_dir(self.model_dir)
+
+    def test_non_causal_model_is_rejected(self) -> None:
+        config_path = self.model_dir / "config.json"
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+        config["architectures"] = ["Qwen2Model"]
+        config_path.write_text(json.dumps(config), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "ForCausalLM"):
+            validate_checkpoint_dir(self.model_dir)
+
+    def test_changed_folder_fails_verification(self) -> None:
+        (self.model_dir / "extra.txt").write_text("changed", encoding="utf-8")
+        with self.assertRaises(UIDMismatchError):
+            self.adapter.load_model(self.info)
+
+
+class TestGeneration(HFCausalLMTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.adapter.load_model(self.info)
+
+    def test_greedy_generation_is_reproducible(self) -> None:
+        first, first_text = self.generate()
+        second, second_text = self.generate()
+        self.assertEqual(first_text, second_text)
+        self.assertEqual(first.id, second.id)
+        self.assertEqual(first.id, XXH3_64().from_string(first_text))
+
+    def test_seed_reproduces_sampling(self) -> None:
+        _, a = self.generate(temperature=1.5, seed=7)
+        _, b = self.generate(temperature=1.5, seed=7)
+        self.assertEqual(a, b)
+
+    def test_artifact_records_prompt_and_settings(self) -> None:
+        artifact, text = self.generate(system_prompt="be brief")
+        self.assertEqual(artifact.type, "text")
+        self.assertEqual(artifact.file.extension, ".txt")
+        self.assertEqual(artifact.preview, text[:280])
+        self.assertGreater(artifact.num_tokens, 0)
+        self.assertLessEqual(artifact.num_tokens, 12)
+        self.assertEqual(artifact.context["prompt"], "tell me a story")
+        self.assertEqual(artifact.context["system_prompt"], "be brief")
+        self.assertIn(artifact.context["finish_reason"], ("stop", "length"))
+
+    def test_chat_template_wraps_prompt(self) -> None:
+        wrapped = self.adapter.build_prompt("tell me", "be brief", use_chat_template=True)
+        self.assertIn("system be brief", wrapped)
+        self.assertTrue(wrapped.endswith("assistant "))
+        self.assertEqual(self.adapter.build_prompt("tell me", "", use_chat_template=False), "tell me")
+
+    def test_empty_prompt_is_rejected(self) -> None:
+        with self.assertRaisesRegex(ValueError, "prompt"):
+            self.generate(prompt="  ")
+
+
+class TestMissingChatTemplate(unittest.TestCase):
+    def test_chat_prompt_without_template_fails(self) -> None:
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            write_tiny_model(tmp, chat_template=None)
+            adapter = HFCausalLMAdapter()
+            adapter.device, adapter.dtype = "cpu", torch.float32
+            adapter.load_model(adapter.register_model(source="local", checkpoint_path=str(tmp)))
+            with self.assertRaisesRegex(ValueError, "chat template"):
+                adapter.generate(prompt="tell me", use_chat_template=True, temperature=0.0, max_new_tokens=4)
+            _, text = adapter.generate(prompt="tell me", use_chat_template=False, temperature=0.0, max_new_tokens=4)
+            self.assertIsInstance(text, str)
+            adapter.cleanup()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+class TestBending(HFCausalLMTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.adapter.load_model(self.info)
+        self.input_ids = self.adapter.tokenizer("tell me a story", return_tensors="pt")["input_ids"]
+
+    def logits(self) -> torch.Tensor:
+        with torch.no_grad():
+            return self.adapter.model(self.input_ids).logits
+
+    def assert_bends_and_restores(self, grating: Grating) -> None:
+        base = self.logits()
+        actant = Actant(self.adapter.model)
+        actant.activate(grating, injection_strategy="hook")
+        bent = self.logits()
+        actant.deactivate()
+        self.assertGreater((bent - base).abs().mean().item(), 1e-3)
+        self.assertTrue(torch.allclose(self.logits(), base))
+
+    def test_lora_on_attention_projections(self) -> None:
+        grating = Grating()
+        targets = find_lora_targets(self.adapter.model, include=r"self_attn\.(q|v)_proj\.weight$")
+        self.assertEqual(len(targets), 4)
+        for address, param, weight in targets:
+            element = LoRAElement.for_parameter(address, weight, rank=2, param=param)
+            with torch.no_grad():
+                element.params["lora_up"].normal_(0, 0.5)
+            grating.add_element(element)
+        self.assert_bends_and_restores(grating)
+
+    def test_activation_ablation_on_mlp(self) -> None:
+        grating = Grating()
+        grating.add_element(AblateElement(address="model.layers.0.mlp.down_proj", indices=list(range(16))))
+        self.assert_bends_and_restores(grating)
+
+    def test_layers_list_transformer_projections(self) -> None:
+        from engine.local_engine import LocalEngine
+
+        # Built without __init__, which would start the job worker and load encoders
+        layers = LocalEngine.__new__(LocalEngine)._extract_model_layers(self.adapter.model)
+        addresses = {layer["address"] for layer in layers}
+        self.assertIn("model.layers.0.self_attn.q_proj", addresses)
+        self.assertIn("model.layers.1.mlp.down_proj", addresses)
+        self.assertFalse(any(layer["spatial_output"] for layer in layers))
+
+
+class TestEngineGeneration(unittest.TestCase):
+    """The engine applies a grating artifact, generates, and stores the text in the CAS cache."""
+
+    def test_generate_with_grating_writes_text_asset(self) -> None:
+        from engine.local_engine import LocalEngine
+
+        tmp = Path(tempfile.mkdtemp())
+        try:
+            model_dir = tmp / "tiny-qwen"
+            write_tiny_model(model_dir)
+            engine = LocalEngine(data_root=str(tmp / "data"))
+            info = asyncio.run(engine.register_model("hf_causal_lm", source="local", checkpoint_path=str(model_dir)))
+
+            grating = Grating()
+            grating.add_element(AblateElement(address="model.layers.0.mlp.down_proj", indices=[0, 1, 2]))
+            grating_path = tmp / "ablate.safetensors"
+            grating.save(str(grating_path))
+            grating_artifact = GratingArtifact(
+                id="ablate-grating",
+                name="Ablate",
+                context={},
+                file=Asset(path=str(grating_path), uid="ablate-grating", extension=".safetensors"),
+                base_model_id=info.id,
+            )
+
+            artifact = asyncio.run(engine._generate_logic(
+                model_element=info,
+                grating_elements=[grating_artifact],
+                prompt="tell me a story",
+                max_new_tokens=8,
+                temperature=0.0,
+            ))
+
+            self.assertEqual(artifact.type, "text")
+            stored = Path(artifact.file.path)
+            self.assertEqual(stored, tmp / "data" / path_from_uid(artifact.id))
+            text = stored.read_text(encoding="utf-8")
+            self.assertEqual(XXH3_64().from_string(text), artifact.id)
+            self.assertEqual(artifact.context["grating_ids"], ["ablate-grating"])
+            engine.model_cache.clear()
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+class TestTextContentRoute(unittest.TestCase):
+    """The client reads a text node's contents through /text_content."""
+
+    def setUp(self) -> None:
+        import app as app_module
+        from param_graph.graph import ParameterGraph
+
+        self.app_module = app_module
+        self.tmp = Path(tempfile.mkdtemp())
+        self.old_graph = app_module.param_graph
+        self.graph = ParameterGraph(str(self.tmp / "project"))
+        self.graph.project_name = "TextContentTest"
+        app_module.param_graph = self.graph
+        self.client = app_module.app.test_client()
+
+    def tearDown(self) -> None:
+        self.app_module.param_graph = self.old_graph
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def add_text(self, content: str, write_file: bool = True) -> Text:
+        uid = XXH3_64().from_string(content)
+        path = self.tmp / "project" / path_from_uid(uid)
+        if write_file:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8", newline="\n")
+        text = Text(id=uid, name="t", context={}, file=Asset(path=str(path), uid=uid, extension=".txt"))
+        self.graph.add_element(text)
+        return text
+
+    def test_returns_file_contents(self) -> None:
+        content = "Bent lighthouse,\nbent sea. ✶"
+        text = self.add_text(content)
+        resp = self.client.get(f"/text_content/{text.id}")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.get_json()["text"], content)
+
+    def test_missing_file_is_404(self) -> None:
+        text = self.add_text("gone", write_file=False)
+        resp = self.client.get(f"/text_content/{text.id}")
+        self.assertEqual(resp.status_code, 404)
+        self.assertIn("missing", resp.get_json()["error"])
+
+    def test_unknown_node_is_404(self) -> None:
+        resp = self.client.get("/text_content/not-a-node")
+        self.assertEqual(resp.status_code, 404)
+
+    def test_non_text_node_is_rejected(self) -> None:
+        from param_graph.elements.artifacts.image_element import Image
+
+        image = Image(id="img", name="i", context={}, file=Asset(path="", uid="img", extension=".png"))
+        self.graph.add_element(image)
+        resp = self.client.get("/text_content/img")
+        self.assertEqual(resp.status_code, 400)
+
+
+class TestGenerateThroughApp(unittest.TestCase):
+    """Import and generate through the HTTP routes the client uses, with a real local engine."""
+
+    def setUp(self) -> None:
+        from unittest.mock import MagicMock
+
+        import app as app_module
+        from engine.engine_provider import EngineProvider
+        from param_graph.graph import ParameterGraph
+
+        self.app_module = app_module
+        self.tmp = Path(tempfile.mkdtemp())
+        self.model_dir = self.tmp / "tiny-qwen"
+        write_tiny_model(self.model_dir)
+
+        self.saved = {
+            name: getattr(app_module, name)
+            for name in ("param_graph", "engine_provider", "trigger_embedding_update")
+        }
+        app_module.trigger_embedding_update = MagicMock()
+        self.graph = ParameterGraph(str(self.tmp / "project"))
+        self.graph.project_name = "TextGenerateTest"
+        self.graph.save()
+        app_module.param_graph = self.graph
+        EngineProvider._engine_instance = None
+        app_module.engine_provider = EngineProvider(data_root=str(self.tmp / "project"))
+        self.client = app_module.app.test_client()
+
+    def tearDown(self) -> None:
+        from engine.engine_provider import EngineProvider
+
+        self.app_module.engine_provider.get_engine().model_cache.clear()
+        for name, value in self.saved.items():
+            setattr(self.app_module, name, value)
+        EngineProvider._engine_instance = None
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def wait(self, job_id: str) -> dict:
+        import time
+
+        deadline = time.time() + 120
+        while time.time() < deadline:
+            data = self.client.get(f"/job_status/{job_id}").get_json()
+            if data.get("status") in ("completed", "failed"):
+                self.assertEqual(data["status"], "completed", data.get("error"))
+                return data
+            time.sleep(0.05)
+        self.fail(f"Job {job_id} timed out")
+
+    def test_import_then_generate_batch(self) -> None:
+        resp = self.client.post("/register_model", json={
+            "adapter": "hf_causal_lm", "source": "local", "checkpoint_path": str(self.model_dir), "name": "Tiny",
+        })
+        self.assertEqual(resp.status_code, 202, resp.get_json())
+        model_id = self.wait(resp.get_json()["job_id"])["result"]["id"]
+        model = self.graph.get_element(model_id)
+        self.assertEqual(model.adapter, "hf_causal_lm")
+        self.assertTrue(any(layer["address"].endswith("q_proj") for layer in model.layers))
+
+        texts = []
+        for seed in (1, 2):
+            resp = self.client.post("/execute_operation", json={
+                "operation": "generate",
+                "model": model_id,
+                "prompt": "tell me a story",
+                "max_new_tokens": 8,
+                "temperature": 1.5,
+                "seed": seed,
+                "group_id": "text-batch",
+            })
+            self.assertEqual(resp.status_code, 202, resp.get_json())
+            done = self.wait(resp.get_json()["job_id"])
+            self.assertEqual(done["message"], "Text generated and registered successfully.")
+            texts.append(done["artifact"])
+
+        for artifact in texts:
+            node = self.graph.get_element(artifact["id"])
+            self.assertIsInstance(node, Text)
+            self.assertEqual(node.context["operation"], "generate")
+            self.assertEqual(Path(node.file.path).read_text(encoding="utf-8")[:280], node.preview)
+            resp = self.client.get(f"/text_content/{node.id}")
+            self.assertEqual(resp.status_code, 200)
+        self.assertEqual(self.graph.get_element("text-batch").member_type, "text")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -7,6 +7,7 @@ import latentIcon from '../../assets/icons/latent.svg?url'
 import pathIcon from '../../assets/icons/local_path.svg?url'
 import imageIcon from '../../assets/icons/image.svg?url'
 import dnaIcon from '../../assets/icons/dna.svg?url'
+import textIcon from '../../assets/icons/text.svg?url'
 
 import audioSvg from '../../assets/icons/audio.svg?raw'
 import imageSvg from '../../assets/icons/image.svg?raw'
@@ -16,6 +17,7 @@ import modelSvg from '../../assets/icons/model.svg?raw'
 import pathSvg from '../../assets/icons/local_path.svg?raw'
 import dnaSvg from '../../assets/icons/dna.svg?raw'
 import bundleSvg from '../../assets/icons/bundle.svg?raw'
+import textSvg from '../../assets/icons/text.svg?raw'
 
 const gradientColor1 = getCssVar('--graph-gradient-1')
 const gradientColor2 = getCssVar('--graph-gradient-2')
@@ -59,6 +61,7 @@ const BUNDLE_STACKED_ICONS: Record<string, string> = {
   individual: createStackedBundleSvg(dnaSvg),
   audio: createStackedBundleSvg(audioSvg),
   image: createStackedBundleSvg(imageSvg),
+  text: createStackedBundleSvg(textSvg),
   latent: createStackedBundleSvg(latentSvg),
   grating: createStackedBundleSvg(gratingSvg),
   model: createStackedBundleSvg(modelSvg),
@@ -73,12 +76,22 @@ function getBundleIcon(memberType?: string): string {
   return BUNDLE_STACKED_ICONS.default
 }
 
+const TEXT_LABEL_CHARS = 40
+
+// The first line of a generated text, shortened to fit under its node
+function textLabelPreview(preview: unknown): string {
+  if (typeof preview !== 'string') return ''
+  const line = preview.trim().split('\n')[0].trim()
+  return line.length > TEXT_LABEL_CHARS ? `${line.slice(0, TEXT_LABEL_CHARS).trimEnd()}…` : line
+}
+
 function getBundleColor(memberType?: string): string {
   switch (memberType) {
     case 'individual':
       return genomeColor
     case 'audio':
     case 'image':
+    case 'text':
       return mediaColor
     case 'latent':
       return latentColor
@@ -264,6 +277,46 @@ const defaultStyle: CssStyleDeclaration[] = [
     }
   },
   {
+    // Labelled with the opening of what the model wrote, since many texts share one prompt
+    selector: 'node[type="text"]',
+    style: {
+      label: (node: NodeSingular): string => {
+        const alias = node.data('alias')
+        const preview = textLabelPreview(node.data('preview'))
+        return alias || preview || node.data('name') || node.data('id')
+      },
+      'background-color': mediaColor,
+      'background-image': textIcon,
+      'background-fit': 'none',
+      'background-clip': 'node',
+      'background-width': '75%',
+      'background-height': '75%',
+      width: 30,
+      height: 30
+    }
+  },
+  {
+    selector: 'node[type="text"].detailed',
+    style: {
+      label: (node: NodeSingular): string => {
+        const name = node.data('name')
+        const secondary = node.data('alias') || textLabelPreview(node.data('preview'))
+        if (name && secondary && name !== secondary) {
+          return `${name}\n[${secondary}]`
+        }
+        return name || (secondary ? `[${secondary}]` : node.data('id'))
+      }
+    }
+  },
+  {
+    selector: 'node[type="text"][?favorite]',
+    style: {
+      'border-color': favoriteColor,
+      'border-width': 4,
+      'border-style': 'solid'
+    }
+  },
+  {
     selector: 'node[type="latent"]',
     style: {
       label: (node: NodeSingular) => {
@@ -336,6 +389,12 @@ const defaultStyle: CssStyleDeclaration[] = [
   },
   {
     selector: 'node[type="group"][member_type="image"]',
+    style: {
+      'border-color': mediaColor
+    }
+  },
+  {
+    selector: 'node[type="group"][member_type="text"]',
     style: {
       'border-color': mediaColor
     }
@@ -441,6 +500,14 @@ const defaultStyle: CssStyleDeclaration[] = [
     style: {
       'background-color': mediaColor,
       'background-image': getBundleIcon('image'),
+      'border-color': mediaColor
+    }
+  },
+  {
+    selector: 'node[type="bundle"][member_type="text"]',
+    style: {
+      'background-color': mediaColor,
+      'background-image': getBundleIcon('text'),
       'border-color': mediaColor
     }
   },
@@ -616,6 +683,13 @@ const defaultStyle: CssStyleDeclaration[] = [
   },
   {
     selector: 'edge[type="image"]',
+    style: {
+      'line-color': mediaColor,
+      'target-arrow-color': mediaColor
+    }
+  },
+  {
+    selector: 'edge[type="text"]',
     style: {
       'line-color': mediaColor,
       'target-arrow-color': mediaColor

@@ -529,7 +529,7 @@ async def dispatch_operation(
         if group_id:
             with graph_lock:
                 if not param_graph.G.has_node(group_id):
-                    group_element = Group(id=group_id, member_type="audio" if operation_name != "invert" else "latent")
+                    group_element = Group(id=group_id, member_type=model_element.output_type if operation_name != "invert" else "latent")
                     param_graph.add_element(group_element)
                     for el in linked_elements:
                         if param_graph.G.has_node(el.id):

@@ -20,6 +20,9 @@ Click **+ Import Model** in the toolbar. The panel has two tabs:
   - **Stable Audio Tools** needs a Model Name, a Checkpoint File, a Config File, and optionally a Text
     Encoder Folder.
   - **StyleGAN2** needs a Model Name and a Checkpoint Path. Legacy `.pkl` checkpoints are supported.
+  - **Hugging Face Language Model** takes either a Repo ID on the Hugging Face Hub (downloaded into
+    your Hugging Face cache) or a local model folder. The folder must hold `config.json`,
+    `.safetensors` weights and the tokenizer.
 - **Shared Models**: pick a model the active engine has shared, and click **Import**. No file
   browsing is needed. To share a model, import it from local files once, then select it and click
   **Share with Engine** in Element details. With a remote engine, its files are uploaded first if the
@@ -36,7 +39,7 @@ stable ID. When the job finishes, the model appears as a purple circle.
 
 1. Right-click a model and choose **Generate**.
 2. Fill in the form. See [generate](operations-reference.md#generate) for what each field does.
-3. Click **Run**. A job appears in the Jobs panel. When it finishes, the new audio or image node
+3. Click **Run**. A job appears in the Jobs panel. When it finishes, the new audio, image or text node
    appears connected to the model.
 
 **Batch generation:** switch any field that supports it into sequence mode with **+/−**, for example

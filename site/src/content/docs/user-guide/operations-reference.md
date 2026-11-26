@@ -196,6 +196,51 @@ StyleGAN adds noise at every layer for fine, random detail such as strands of ha
 
 A latent to render instead of one drawn from Seed, usually the pivot made by Invert. To reproduce the inverted image, also apply the grating made by the same inversion (named pti_ plus the image name) under Gratings, and keep Randomize Noise off.
 
+### Hugging Face Language Model
+
+Text models generate a text node. The completion is stored as the node's file and the prompt is
+kept in its settings, so **Replicate** reopens the form with the same prompt.
+
+**Prompt** · text · default `Tell me a short story about a lighthouse keeper.`
+
+What the model responds to. With Use Chat Template on, it's sent as a user's chat message and the model answers it; off, the model simply continues the text.
+
+**Use Chat Template** · on/off · default on
+
+Wraps the prompt in the model's chat format, so an instruct model answers it like a message. Turn it off to have the model continue the prompt as plain text, which is how base (non-instruct) models are used.
+
+**System Prompt** · text  
+*Shown only when Use Chat Template is on.*
+
+Instructions that frame the whole conversation, such as who the model is or what form its answer takes. Left empty, the model's default system prompt (if its template has one) is used.
+
+**Max New Tokens** · integer · default 200
+
+The longest the answer can be, in tokens (roughly three quarters of a word each). Generation stops earlier if the model ends its answer. A bent model often never does, so this also caps how long it can ramble.
+
+**Temperature** · number · default 0.8
+
+How adventurous the word choices are. 0 always picks the most likely next token, so the same prompt always gives the same text; around 0.7 to 1 is natural; above 1 grows erratic. To see what a bending does on its own, compare at 0.
+
+**Top P** · number · default 0.95  
+*Greyed out when Temperature is 0.*
+
+Samples only from the most likely tokens that together make up this share of the probability, cutting off the unlikely tail. 1 keeps every token. Greyed out at Temperature 0, which always picks the most likely token.
+
+**Top K** · integer · default 50  
+*Greyed out when Temperature is 0.*
+
+Samples only from this many of the most likely tokens. 0 turns the limit off. Greyed out at Temperature 0.
+
+**Repetition Penalty** · number · default 1
+
+Makes tokens already in the text less likely to be picked again. 1 is off; 1.1 to 1.3 discourages loops. Leave it at 1 to see a bent model's loops as they are.
+
+**Seed** · integer · default 0  
+*Greyed out when Temperature is 0.*
+
+Fixes the random choices made while sampling, so the same seed and settings always give the same text. The dice button picks a random seed. Greyed out at Temperature 0, which makes no random choices.
+
 ### Gratings
 
 When a model is selected, **Gratings (Optional)** lets you stack gratings onto the generation.

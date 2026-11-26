@@ -44,6 +44,7 @@ from param_graph.elements.artifacts.audio_element import Audio
 from param_graph.elements.artifacts.image_element import Image
 from param_graph.elements.artifacts.grating_element import Grating
 from param_graph.elements.artifacts.latent_element import Latent
+from param_graph.elements.artifacts.text_element import Text
 from param_graph.elements.base_elements import Asset, Artifact, GraphElement
 from param_graph.elements.collections.group_element import Group
 from param_graph.elements.artifacts.bundle_element import Bundle
@@ -767,11 +768,9 @@ async def _import_model_task(job_id: str, data: dict) -> None:
         config_path = data.get("config_path", "")
         checkpoint_path = data.get("checkpoint_path", "")
 
-        if adapter_name == "stylegan2":
-            config_path = config_path or ""
-        else:
-            if not config_path or not checkpoint_path:
-                raise ValueError("config_path and checkpoint_path are required")
+        # Stable Audio needs its config file next to the checkpoint; other adapters validate their own inputs
+        if adapter_name == "stable_audio_tools" and (not config_path or not checkpoint_path):
+            raise ValueError("config_path and checkpoint_path are required")
 
         data["config_path"] = str(Path(config_path)) if config_path else ""
         data["checkpoint_path"] = str(Path(checkpoint_path)) if checkpoint_path else ""
@@ -1526,7 +1525,7 @@ async def get_job_status(job_id):
                 print("Artifact processed and saved to graph successfully.")
                 response = {
                     "status": "completed",
-                    "message": "Audio generated and registered successfully.",
+                    "message": f"{final_artifact.type.capitalize()} generated and registered successfully.",
                     "artifact": final_artifact.to_dict(),
                     "node_id": final_artifact.id,
                     "validated_params": job_context.get("validated_params")
@@ -2798,6 +2797,30 @@ def get_image_path(image_id):
         
     except Exception as e:
         print(f"Failed to get image path: {e}")
+        traceback.print_exc()
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/text_content/<string:text_id>", methods=["GET"])
+def get_text_content(text_id):
+    """Get the contents of a text artifact's file, so the client doesn't have to read it from disk"""
+    if param_graph is None:
+        return jsonify({"error": "No project loaded"}), 400
+
+    try:
+        if not param_graph.G.has_node(text_id):
+            return jsonify({"error": f"Node '{text_id}' not found."}), 404
+        element = param_graph.get_element(text_id)
+        if not isinstance(element, Text):
+            return jsonify({"error": f"Node '{text_id}' is not a text."}), 400
+
+        text_path = resolve_image_path(text_id)
+        if not text_path:
+            return jsonify({"error": f"The file for text '{text_id}' is missing."}), 404
+
+        return jsonify({"text": Path(text_path).read_text(encoding="utf-8")})
+
+    except Exception as e:
+        print(f"Failed to read text content: {e}")
         traceback.print_exc()
         return jsonify({"error": str(e)}), 500
 

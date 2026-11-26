@@ -40,6 +40,13 @@ CFG Scale is above 1.
 
 <!-- fields: stylegan2.generate -->
 
+### Hugging Face Language Model
+
+Text models generate a text node. The completion is stored as the node's file and the prompt is
+kept in its settings, so **Replicate** reopens the form with the same prompt.
+
+<!-- fields: hf_causal_lm.generate -->
+
 ### Gratings
 
 When a model is selected, **Gratings (Optional)** lets you stack gratings onto the generation.
@@ -175,4 +182,4 @@ Bend isn't on the Operations list. It has its own panel, opened from a model's r
 | Number of Clusters | 5 | 2–20. Greyed out until clustering is on. |
 
 <!-- The import forms are documented in Workflows → Import a model -->
-<!-- covers: stable_audio_tools.import, stylegan2.import -->
+<!-- covers: stable_audio_tools.import, stylegan2.import, hf_causal_lm.import -->

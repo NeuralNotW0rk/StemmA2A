@@ -868,7 +868,7 @@
       if (!targetOpName) {
         // Fallback for legacy elements
         const type = ele.data('type')
-        if (type === 'audio' || type === 'image') {
+        if (type === 'audio' || type === 'image' || type === 'text') {
           targetOpName = 'generate'
         } else if (type === 'latent') {
           targetOpName = 'invert'
@@ -1036,7 +1036,7 @@
       return [...specificCommands, ...nodeCommands(ele)]
     }
 
-    const imageNodeCommands = (ele: cytoscape.NodeSingular): Command[] => {
+    const mediaNodeCommands = (ele: cytoscape.NodeSingular): Command[] => {
       const specificCommands: Command[] = [
         {
           content: ele.data('favorite') ? 'Unfavorite' : 'Favorite',
@@ -1154,7 +1154,8 @@
         case 'audio':
           return audioNodeCommands(ele)
         case 'image':
-          return imageNodeCommands(ele)
+        case 'text':
+          return mediaNodeCommands(ele)
         case 'external':
           return externalNodeCommands(ele)
         case 'local_path':
@@ -1622,7 +1623,15 @@
     })
   }
 
-  const ARTIFACT_TYPES = new Set(['audio', 'latent', 'image', 'individual', 'bundle', 'grating'])
+  const ARTIFACT_TYPES = new Set([
+    'audio',
+    'latent',
+    'image',
+    'text',
+    'individual',
+    'bundle',
+    'grating'
+  ])
 
   // Artifacts respect the chronological constraint unless they were imported from disk.
   // Models are deliberately excluded: model modification is represented by gratings.

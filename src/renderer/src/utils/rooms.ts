@@ -30,7 +30,7 @@ type NodeData = Record<string, unknown> & { id: string }
 const BOUNDARY_SPACING = 180
 const EXEMPLAR_SPACING = 50
 // Children kept with a boundary individual, so its sound can be auditioned from outside the room
-const EXEMPLAR_TYPES = new Set(['audio', 'image'])
+const EXEMPLAR_TYPES = new Set(['audio', 'image', 'text'])
 
 const isEdge = (ele: ElementDefinition): boolean =>
   ele.group === 'edges' || typeof ele.data?.source === 'string'

@@ -30,6 +30,12 @@
       id: 'stylegan2',
       name: 'StyleGAN2',
       description: 'Choose a StyleGAN2 model checkpoint (.pkl or .pt)'
+    },
+    {
+      id: 'hf_causal_lm',
+      name: 'Hugging Face Language Model',
+      description:
+        'A text-generating language model from the Hugging Face Hub or a local model folder (e.g. Qwen2.5-0.5B-Instruct)'
     }
   ]
 

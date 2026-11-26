@@ -452,6 +452,39 @@
   let imageSrc: string | null = $state(null)
   let imageTitle: string | null = $state(null)
 
+  interface TextPreview {
+    id: string
+    title: string
+    prompt: string | null
+    text: string
+    // True when generation stopped at Max New Tokens rather than at the model's own end
+    truncated: boolean
+  }
+  let textPreview = $state<TextPreview | null>(null)
+
+  async function loadTextPreview(elementData: Record<string, any>): Promise<void> {
+    const id = elementData.id as string
+    try {
+      const text = await window.api.getTextFile(id)
+      // A later selection may have replaced this one while the file was loading
+      if (selectedElementData?.id !== id) return
+      const context = (elementData.context ?? {}) as Record<string, unknown>
+      textPreview = {
+        id,
+        title: (elementData.alias as string) || (elementData.name as string) || id,
+        prompt: typeof context.prompt === 'string' ? context.prompt : null,
+        text,
+        truncated: context.finish_reason === 'length'
+      }
+    } catch (error: unknown) {
+      console.error('Failed to get text file:', error)
+      panelMessage = {
+        title: 'Text Load Failed',
+        message: error instanceof Error ? error.message : String(error)
+      }
+    }
+  }
+
   async function handleElementSelect(elementData: any): Promise<void> {
     selectedElementData = elementData
     panelMessage = null // Clear any existing errors when a new element is selected
@@ -462,6 +495,12 @@
     }
     imageSrc = null
     imageTitle = null
+    textPreview = null
+
+    if (elementData && elementData.type === 'text') {
+      await loadTextPreview(elementData)
+      return
+    }
 
     if (elementData && elementData.type === 'image') {
       try {
@@ -1036,6 +1075,27 @@
       </div>
     </div>
   {/if}
+  {#if textPreview}
+    <div class="image-preview-card text-preview-card">
+      <div class="preview-header">
+        <span>{textPreview.title}</span>
+        <button class="close-btn" onclick={(): void => void (textPreview = null)}>×</button>
+      </div>
+      {#if textPreview.prompt}
+        <div class="text-preview-prompt" title={textPreview.prompt}>{textPreview.prompt}</div>
+      {/if}
+      <div class="text-preview-body">
+        {#if textPreview.text}
+          {textPreview.text}
+        {:else}
+          <span class="text-preview-note">The model ended without writing anything.</span>
+        {/if}
+      </div>
+      {#if textPreview.truncated}
+        <div class="text-preview-note text-preview-footer">Cut off at Max New Tokens.</div>
+      {/if}
+    </div>
+  {/if}
 </main>
 
 <style>
@@ -1231,5 +1291,42 @@
     max-height: 240px;
     border-radius: 0.375rem;
     object-fit: contain;
+  }
+
+  .text-preview-card {
+    width: min(480px, calc(100% - 2rem));
+  }
+
+  .text-preview-prompt {
+    padding: 0.4rem 0.75rem;
+    font-size: 0.75rem;
+    font-style: italic;
+    color: var(--color-text-overlay-secondary, #ccc);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .text-preview-body {
+    padding: 0.6rem 0.75rem;
+    max-height: 280px;
+    overflow-y: auto;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: var(--color-overlay-text, #fff);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+
+  .text-preview-note {
+    font-size: 0.75rem;
+    font-style: italic;
+    color: var(--color-text-overlay-secondary, #ccc);
+  }
+
+  .text-preview-footer {
+    padding: 0.3rem 0.75rem 0.5rem;
   }
 </style>
