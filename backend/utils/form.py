@@ -29,6 +29,10 @@ def create_dynamic_model(config: List[Dict[str, Any]]) -> Type[BaseModel]:
             field_definitions[name] = (field_type, ...)
         else:
             default_value = item.get("defaultValue")
+            if default_value is None:
+                # Unset is a legitimate value for an optional field without a default, so an explicit
+                # None (e.g. from settings inherited off an earlier generation's context) must validate too
+                field_type = Optional[field_type]
             field_definitions[name] = (field_type, default_value)
 
     DynamicModel = create_model(f"DynamicGenerateModel", **field_definitions)

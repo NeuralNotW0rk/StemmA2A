@@ -210,8 +210,13 @@
       }
     }
 
-    // Filter out 'scatter' if target audio node does not have an associated generative model
-    if (targetNode && (initiatorType === 'audio' || targetNode.data('member_type') === 'audio')) {
+    // Filter out 'scatter' if target audio or text node does not have an associated generative model
+    const scatterSourceTypes = ['audio', 'text']
+    if (
+      targetNode &&
+      (scatterSourceTypes.includes(initiatorType) ||
+        scatterSourceTypes.includes(targetNode.data('member_type')))
+    ) {
       if (!hasAssociatedModel(targetNode)) {
         ops = ops.filter((op) => op.name !== 'scatter')
       }

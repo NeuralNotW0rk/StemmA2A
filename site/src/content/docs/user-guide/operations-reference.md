@@ -18,8 +18,8 @@ setting makes irrelevant is greyed out.
 |---|---|---|
 | [generate](#generate) | generative | audio, grating, individual, latent, model |
 | [invert](#invert) | generative | audio, image, model |
-| [wrap_individual](#wrap_individual) | evolution | audio, grating, image, latent |
-| [scatter](#scatter) | evolution | audio, individual |
+| [wrap_individual](#wrap_individual) | evolution | audio, grating, image, latent, text |
+| [scatter](#scatter) | evolution | audio, individual, text |
 | [recombine](#recombine) | evolution | bundle, group, individual |
 | [express](#express) | evolution | group, individual |
 | [gain](#gain) | dsp | audio |
@@ -401,7 +401,7 @@ The artifact to start evolving from. It becomes the first exemplar of a new gene
 
 How many independent directions each layer can change in. Every linear layer of the model gets an adapter of this rank, fixed for the whole lineage. Rank 1 keeps changes simple and focused; higher ranks allow richer changes. Mutation Strength means the same at every rank.
 
-You don't have to wrap first: **Scatter** on an audio node wraps it automatically.
+You don't have to wrap first: **Scatter** on an audio or text node wraps it automatically.
 
 ---
 

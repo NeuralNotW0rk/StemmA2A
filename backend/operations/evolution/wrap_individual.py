@@ -8,12 +8,12 @@ from coolname import generate_slug
 
 from param_graph.elements.artifacts.individual_element import Individual
 from param_graph.elements.artifacts.grating_element import Grating
-from param_graph.elements.artifacts.audio_element import Audio
 from param_graph.elements.models.base_model_element import Model
 from param_graph.elements.base_elements import Asset
 from diffracture.topology.grating import Grating as DiffractureGrating
 from evolution.genome import LoRAGenome
 from utils.uid import XXH3_64, grating_uid
+from .resolution import EXEMPLAR_TYPES
 
 
 def wrap_artifact_as_individual(
@@ -306,8 +306,8 @@ async def wrap_precursor_as_individual(
         param_graph.link(model_element, individual_node, relation='binds_to')
         param_graph.link(precursor_node, individual_node, relation='precursor')
 
-        # If the precursor is an audio artifact, set its parent to the individual so it serves as exemplar
-        if isinstance(precursor_node, Audio):
+        # A generated precursor (audio, image or text) is parented to the individual so it serves as exemplar
+        if isinstance(precursor_node, EXEMPLAR_TYPES):
             existing_p = (
                 param_graph.G.nodes[precursor_node.id].get("parent")
                 if param_graph.G.has_node(precursor_node.id)

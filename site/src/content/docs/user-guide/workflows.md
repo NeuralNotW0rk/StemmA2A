@@ -85,7 +85,7 @@ This is StemmA2A's main loop. You evolve **changes to the model**, judged by ear
 ![An evolved lineage: gen-0 individual, scatter group, recombination group](../../../assets/screenshots/evolution-lineage.png)
 
 1. **Pick a starting point.** Generate something you like with the model you want to evolve.
-2. **Scatter it.** Right-click the audio node and choose **Scatter**. The audio is wrapped as a
+2. **Scatter it.** Right-click the audio (or text) node and choose **Scatter**. It is wrapped as a
    generation-0 individual automatically. You can also run **wrap_individual** first if you want to
    choose the LoRA rank.
    - Start with the defaults: **10** children at **σ = 0.1**.

@@ -60,7 +60,7 @@
           ? 'from parent'
           : `from ancestor (${first.distance} gens up)`
     const more = rest.length > 0 ? ` +${rest.length} more` : ''
-    return `${first.audio_name} ${relation} ${first.individual_name}${more}`
+    return `${first.exemplar_name} ${relation} ${first.individual_name}${more}`
   }
 </script>
 

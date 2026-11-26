@@ -3,7 +3,7 @@
   "description": "Scatter variant offspring across the parameter space",
   "category": "evolution",
   "execution": "queued",
-  "initiator_types": ["individual", "audio"],
+  "initiator_types": ["individual", "audio", "text"],
   "context_overrides": {},
   "form_config": [
     {

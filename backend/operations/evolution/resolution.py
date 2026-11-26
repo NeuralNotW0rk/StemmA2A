@@ -9,7 +9,14 @@ import threading
 from param_graph.elements.artifacts.individual_element import Individual
 from param_graph.elements.artifacts.audio_element import Audio
 from param_graph.elements.artifacts.bundle_element import Bundle
+from param_graph.elements.artifacts.image_element import Image
+from param_graph.elements.artifacts.text_element import Text
 from param_graph.elements.collections.group_element import Group
+
+# What a model generates, and so what can show an Individual's phenotype
+EXEMPLAR_TYPES = (Audio, Image, Text)
+EXEMPLAR_NODE_TYPES = frozenset({"audio", "image", "text"})
+Exemplar = Audio | Image | Text
 
 
 def reject_legacy_baseline(individual: Any) -> None:
@@ -103,19 +110,20 @@ def extract_individual_parent_ids(
     return resolved_ids
 
 
-def find_exemplar_audios(
+def find_exemplars(
     individual_or_id: Any,
     param_graph: Any,
     graph_lock: Optional[threading.Lock] = None,
-) -> list[Audio]:
+) -> list[Exemplar]:
     """
-    Finds every exemplar Audio artifact associated with a given Individual node, in priority order:
+    Finds every exemplar (generated Audio, Image or Text) associated with a given Individual node, in
+    priority order:
 
-    1. Child Audio nodes where node attribute `parent == individual_id` (in graph order).
-    2. Shared exemplar Audio node if individual has `shared_exemplar_id` (phenotypic duplicates).
+    1. Child exemplar nodes where node attribute `parent == individual_id` (in graph order).
+    2. Shared exemplar node if individual has `shared_exemplar_id` (phenotypic duplicates).
     3. Outgoing edges with `relation == "shares_phenotype"`.
-    4. Incoming precursor Audio nodes with `relation == "precursor"`.
-    5. Precursor audio ID recorded in `individual.context["precursor_artifact_id"]` (generation 0 only).
+    4. Incoming precursor nodes with `relation == "precursor"`.
+    5. Precursor artifact ID recorded in `individual.context["precursor_artifact_id"]` (generation 0 only).
 
     Args:
         individual_or_id: Individual instance or individual node ID string.
@@ -123,7 +131,7 @@ def find_exemplar_audios(
         graph_lock: Optional threading.Lock for graph concurrency.
 
     Returns:
-        The resolved Audio elements without duplicates (empty if none).
+        The resolved exemplar elements without duplicates (empty if none).
     """
     if not individual_or_id or param_graph is None:
         return []
@@ -132,14 +140,14 @@ def find_exemplar_audios(
     if not ind_id:
         return []
 
-    def _lookup() -> list[Audio]:
+    def _lookup() -> list[Exemplar]:
         if not param_graph.G.has_node(ind_id):
             return []
 
         ind_elem = param_graph.get_element(ind_id)
         candidate_ids: list[str] = []
 
-        # 1. Directly parented Audio nodes (most common)
+        # 1. Directly parented exemplar nodes (most common)
         candidate_ids.extend(
             node_id for node_id, attrs in param_graph.G.nodes(data=True) if attrs.get("parent") == ind_id
         )
@@ -153,13 +161,13 @@ def find_exemplar_audios(
             if shared_id:
                 candidate_ids.append(shared_id)
 
-        # 3. Shares phenotype edge: (individual) -> (audio) with relation='shares_phenotype'
+        # 3. Shares phenotype edge: (individual) -> (exemplar) with relation='shares_phenotype'
         candidate_ids.extend(
             target_id for _, target_id, edge_data in param_graph.G.out_edges(ind_id, data=True)
             if edge_data.get("relation") == "shares_phenotype"
         )
 
-        # 4. Precursor edge: (audio) -> (individual) with relation='precursor'
+        # 4. Precursor edge: (exemplar) -> (individual) with relation='precursor'
         candidate_ids.extend(
             source_id for source_id, _, edge_data in param_graph.G.in_edges(ind_id, data=True)
             if edge_data.get("relation") == "precursor"
@@ -172,16 +180,16 @@ def find_exemplar_audios(
             if precursor_id:
                 candidate_ids.append(precursor_id)
 
-        audios: list[Audio] = []
+        exemplars: list[Exemplar] = []
         seen: set[str] = set()
         for node_id in candidate_ids:
             if node_id in seen or not param_graph.G.has_node(node_id):
                 continue
             seen.add(node_id)
             elem = param_graph.get_element(node_id)
-            if isinstance(elem, Audio):
-                audios.append(elem)
-        return audios
+            if isinstance(elem, EXEMPLAR_TYPES):
+                exemplars.append(elem)
+        return exemplars
 
     if graph_lock is not None:
         with graph_lock:
@@ -189,13 +197,13 @@ def find_exemplar_audios(
     return _lookup()
 
 
-def find_exemplar_audio(
+def find_exemplar(
     individual_or_id: Any,
     param_graph: Any,
     graph_lock: Optional[threading.Lock] = None,
-) -> Optional[Audio]:
+) -> Optional[Exemplar]:
     """
-    Finds the primary exemplar Audio artifact of an Individual: the first result of find_exemplar_audios.
+    Finds the primary exemplar of an Individual: the first result of find_exemplars.
 
     Args:
         individual_or_id: Individual instance or individual node ID string.
@@ -203,10 +211,10 @@ def find_exemplar_audio(
         graph_lock: Optional threading.Lock for graph concurrency.
 
     Returns:
-        The resolved Audio element if found, or None.
+        The resolved exemplar element if found, or None.
     """
-    audios = find_exemplar_audios(individual_or_id, param_graph, graph_lock=graph_lock)
-    return audios[0] if audios else None
+    exemplars = find_exemplars(individual_or_id, param_graph, graph_lock=graph_lock)
+    return exemplars[0] if exemplars else None
 
 
 def _lineage_parent_ids(node_id: str, element: Any, param_graph: Any) -> list[str]:
@@ -278,13 +286,13 @@ def resolve_exemplar_context(
 ) -> dict[str, Any]:
     """
     Resolves generative synthesis parameters for an Individual by querying the
-    closest parent/ancestor exemplar audio node's context in the evolutionary lineage.
+    closest parent/ancestor exemplar node's context in the evolutionary lineage.
 
     Resolution strategy:
-    1. If target individual already has an exemplar audio, returns its context.
+    1. If target individual already has an exemplar, returns its context.
     2. Otherwise, traverses up parent lineage (via 'parent' edges and lineage metadata)
-       to find the nearest ancestor with an exemplar audio and returns that context.
-    3. Falls back to precursor audio artifact context or individual context dictionary.
+       to find the nearest ancestor with an exemplar and returns that context.
+    3. Falls back to precursor artifact context or individual context dictionary.
 
     Args:
         individual_or_id: Target Individual instance or individual node ID string.
@@ -312,7 +320,7 @@ def resolve_exemplar_context(
 
         # 1-2. Nearest exemplar on the individual itself or its ancestors
         for node_id, _ in iter_lineage(ind_id, param_graph, max_depth=max_ancestor_depth):
-            exemplar = find_exemplar_audio(node_id, param_graph)
+            exemplar = find_exemplar(node_id, param_graph)
             if exemplar and getattr(exemplar, "context", None):
                 return copy.deepcopy(exemplar.context)
 
@@ -340,7 +348,7 @@ def exemplar_generation_params(context: dict[str, Any], form_config: list[dict[s
     input node. Extra gratings applied on top of the genome are kept.
 
     Args:
-        context: The exemplar Audio artifact's context.
+        context: The exemplar's context.
         form_config: The model adapter's generate form fields.
     """
     params: dict[str, Any] = {}
@@ -383,7 +391,7 @@ def collect_exemplar_presets(
         A list of presets, each a dict with:
             key: Stable identifier of the parameter set.
             params: Generation parameters (see exemplar_generation_params).
-            sources: Exemplars with these parameters ({audio_id, audio_name, individual_id,
+            sources: Exemplars with these parameters ({exemplar_id, exemplar_name, individual_id,
                 individual_name, distance}), where distance is the number of generations between the
                 exemplar's individual and the nearest target.
             covered_ids: Target Individuals that already have an exemplar with these parameters.
@@ -396,10 +404,10 @@ def collect_exemplar_presets(
         for target_id in individual_ids:
             for node_id, depth in iter_lineage(target_id, param_graph):
                 node = param_graph.get_element(node_id)
-                for audio in find_exemplar_audios(node_id, param_graph):
-                    if not audio.context:
+                for exemplar in find_exemplars(node_id, param_graph):
+                    if not exemplar.context:
                         continue
-                    params = exemplar_generation_params(audio.context, form_config)
+                    params = exemplar_generation_params(exemplar.context, form_config)
                     signature = json.dumps(params, sort_keys=True, default=str)
                     key = hashlib.sha1(signature.encode("utf-8")).hexdigest()[:16]
 
@@ -407,11 +415,11 @@ def collect_exemplar_presets(
                     if depth == 0 and target_id not in preset["covered_ids"]:
                         preset["covered_ids"].append(target_id)
 
-                    source = next((s for s in preset["sources"] if s["audio_id"] == audio.id), None)
+                    source = next((s for s in preset["sources"] if s["exemplar_id"] == exemplar.id), None)
                     if source is None:
                         preset["sources"].append({
-                            "audio_id": audio.id,
-                            "audio_name": getattr(audio, "alias", None) or audio.name,
+                            "exemplar_id": exemplar.id,
+                            "exemplar_name": getattr(exemplar, "alias", None) or exemplar.name,
                             "individual_id": node_id,
                             "individual_name": getattr(node, "alias", None) or getattr(node, "name", node_id),
                             "distance": depth,
@@ -419,7 +427,7 @@ def collect_exemplar_presets(
                     elif depth < source["distance"]:
                         source["distance"] = depth
 
-                    created = float(getattr(audio, "created", 0) or 0)
+                    created = float(getattr(exemplar, "created", 0) or 0)
                     nearest, latest = order.get(key, (depth, created))
                     order[key] = (min(nearest, depth), max(latest, created))
 

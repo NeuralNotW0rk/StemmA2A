@@ -3,7 +3,7 @@
   "description": "Wrap this precursor artifact into a baseline evolutionary Individual",
   "category": "evolution",
   "execution": "immediate",
-  "initiator_types": ["audio", "image", "grating", "latent"],
+  "initiator_types": ["audio", "image", "text", "grating", "latent"],
   "context_overrides": {},
   "form_config": [
     {

@@ -105,7 +105,7 @@ unmodified model until you scatter it.
 
 <!-- fields: wrap_individual -->
 
-You don't have to wrap first: **Scatter** on an audio node wraps it automatically.
+You don't have to wrap first: **Scatter** on an audio or text node wraps it automatically.
 
 ---
 

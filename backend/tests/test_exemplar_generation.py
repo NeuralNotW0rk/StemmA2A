@@ -15,7 +15,7 @@ from param_graph.elements.artifacts.grating_element import Grating
 from param_graph.elements.collections.group_element import Group
 from param_graph.elements.base_elements import Asset
 from evolution.lora_genome import LoRAGene, LoRAGenome
-from operations.evolution.resolution import find_exemplar_audio, resolve_exemplar_context, collect_exemplar_presets
+from operations.evolution.resolution import find_exemplar, resolve_exemplar_context, collect_exemplar_presets
 from diffracture.topology.grating import Grating as DiffractureGrating
 from engine.engine_provider import EngineProvider
 import app as app_module
@@ -640,8 +640,39 @@ class TestExemplarGeneration(unittest.TestCase):
         self.assertIsNotNone(edge_data)
         self.assertEqual(edge_data.get("relation"), "shares_phenotype")
 
-    def test_find_exemplar_audio(self) -> None:
-        """Verify find_exemplar_audio discovers direct parented audio, shared phenotype audio, and precursor audio."""
+    def test_image_and_text_exemplars_are_found(self) -> None:
+        """Every generated media type is an exemplar, not only audio; other children are not."""
+        from operations.evolution.resolution import find_exemplars
+        from param_graph.elements.artifacts.image_element import Image
+        from param_graph.elements.artifacts.latent_element import Latent
+        from param_graph.elements.artifacts.text_element import Text
+
+        ind = Individual(
+            id="ind_media_ex",
+            name="Media Individual",
+            file=Asset(path="mock_ind_media", uid="ind_media_ex", extension=".safetensors"),
+            base_model_id="model_test",
+            generation=1,
+            context={}
+        )
+        self.graph.add_element(ind)
+        children = [
+            Image(id="image_ex", name="Image", context={"seed": 1},
+                  file=Asset(path="image_ex.png", uid="image_ex", extension=".png")),
+            Text(id="text_ex", name="Text", context={"prompt": "hello"},
+                 file=Asset(path="text_ex.txt", uid="text_ex", extension=".txt")),
+            Latent(id="latent_not_ex", name="Latent", context={},
+                   file=Asset(path="latent.pt", uid="latent_not_ex", extension=".pt")),
+        ]
+        for child in children:
+            self.graph.add_element(child)
+            self.graph.update_element(child.id, {"parent": ind.id})
+
+        self.assertEqual([e.id for e in find_exemplars(ind.id, self.graph)], ["image_ex", "text_ex"])
+        self.assertEqual(resolve_exemplar_context(ind.id, self.graph), {"seed": 1})
+
+    def test_find_exemplar(self) -> None:
+        """Verify find_exemplar discovers direct parented audio, shared phenotype audio, and precursor audio."""
         # 1. Direct parented audio
         ind_1 = Individual(
             id="ind_direct_ex",
@@ -662,7 +693,7 @@ class TestExemplarGeneration(unittest.TestCase):
         self.graph.add_element(audio_direct)
         self.graph.update_element(audio_direct.id, {"parent": ind_1.id})
 
-        found_audio = find_exemplar_audio(ind_1.id, self.graph)
+        found_audio = find_exemplar(ind_1.id, self.graph)
         self.assertIsNotNone(found_audio)
         self.assertEqual(found_audio.id, audio_direct.id)
 
@@ -678,7 +709,7 @@ class TestExemplarGeneration(unittest.TestCase):
         self.graph.add_element(ind_2)
         self.graph.link(ind_2, audio_direct, relation="shares_phenotype")
 
-        found_shared = find_exemplar_audio(ind_2.id, self.graph)
+        found_shared = find_exemplar(ind_2.id, self.graph)
         self.assertIsNotNone(found_shared)
         self.assertEqual(found_shared.id, audio_direct.id)
 
@@ -701,7 +732,7 @@ class TestExemplarGeneration(unittest.TestCase):
         self.graph.add_element(ind_3)
         self.graph.link(audio_precursor, ind_3, relation="precursor")
 
-        found_prec = find_exemplar_audio(ind_3.id, self.graph)
+        found_prec = find_exemplar(ind_3.id, self.graph)
         self.assertIsNotNone(found_prec)
         self.assertEqual(found_prec.id, audio_precursor.id)
 
@@ -804,7 +835,7 @@ class TestExemplarGeneration(unittest.TestCase):
         kick, snare = presets
         self.assertEqual(kick["params"], {"prompt": "kick", "seed": 1, "init_audio_id": None})
         self.assertEqual(kick["covered_ids"], ["child_a"])
-        self.assertEqual([(s["audio_id"], s["distance"]) for s in kick["sources"]],
+        self.assertEqual([(s["exemplar_id"], s["distance"]) for s in kick["sources"]],
                          [("child_a_kick", 0), ("precursor_audio", 1)])
         # Missing seed falls back to the field default; node inputs are kept by ID
         self.assertEqual(snare["params"], {"prompt": "snare", "seed": 0, "init_audio_id": "some_audio"})

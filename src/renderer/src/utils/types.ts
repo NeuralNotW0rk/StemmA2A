@@ -144,8 +144,8 @@ export interface GratingListItem extends NodeListItem {
 
 // An exemplar in a target individual's lineage that a preset was found on
 export interface ExemplarPresetSource {
-  audio_id: string
-  audio_name: string
+  exemplar_id: string
+  exemplar_name: string
   individual_id: string
   individual_name: string
   // Generations between the exemplar's individual and the nearest target (0 = the target itself)

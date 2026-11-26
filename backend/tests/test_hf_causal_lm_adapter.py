@@ -370,12 +370,73 @@ class TestGenerateThroughApp(unittest.TestCase):
             time.sleep(0.05)
         self.fail(f"Job {job_id} timed out")
 
-    def test_import_then_generate_batch(self) -> None:
+    def import_model(self) -> str:
         resp = self.client.post("/register_model", json={
             "adapter": "hf_causal_lm", "source": "local", "checkpoint_path": str(self.model_dir), "name": "Tiny",
         })
         self.assertEqual(resp.status_code, 202, resp.get_json())
-        model_id = self.wait(resp.get_json()["job_id"])["result"]["id"]
+        return self.wait(resp.get_json()["job_id"])["result"]["id"]
+
+    def run_operation(self, payload: dict) -> dict:
+        resp = self.client.post("/execute_operation", json=payload)
+        self.assertEqual(resp.status_code, 202, resp.get_json())
+        return self.wait(resp.get_json()["job_id"])
+
+    def test_scatter_from_text_then_generate_exemplar(self) -> None:
+        from operations.evolution.resolution import collect_exemplar_presets, find_exemplar, find_exemplars
+        from param_graph.elements.artifacts.individual_element import Individual
+
+        model_id = self.import_model()
+        prompt = {"prompt": "tell me a story", "max_new_tokens": 6, "temperature": 0.0}
+        text_id = self.run_operation({"operation": "generate", "model": model_id, **prompt})["node_id"]
+        text_node = self.graph.get_element(text_id)
+
+        # Scattering a text wraps it as a generation-0 individual whose exemplar it becomes
+        result = self.run_operation({
+            "operation": "scatter",
+            "initiator": text_node.to_dict(),
+            "offspring_size": 2,
+            "noise_scale": 0.5,
+            "mutation_rate": 1.0,
+            "generate_exemplars": True,
+        })["result"]
+        offspring_ids = result["individual_ids"]
+        self.assertEqual(len(offspring_ids), 2)
+
+        # Auto-generated exemplars inherit the precursor's prompt and settings, one text per child
+        self.assertEqual(len(result["job_ids"]), 2)
+        for job_id in result["job_ids"]:
+            self.wait(job_id)
+        for child_id in offspring_ids:
+            auto = find_exemplars(child_id, self.graph)
+            self.assertEqual(len(auto), 1, child_id)
+            self.assertIsInstance(auto[0], Text)
+            self.assertEqual(auto[0].context["prompt"], "tell me a story")
+            self.assertEqual(auto[0].context["individual_ids"], [child_id])
+        gen0_id = next(
+            source for source, _, data in self.graph.G.in_edges(offspring_ids[0], data=True)
+            if data.get("relation") == "parent"
+        )
+        self.assertIsInstance(self.graph.get_element(gen0_id), Individual)
+        self.assertEqual(find_exemplar(gen0_id, self.graph).id, text_id)
+
+        # A further exemplar with a new prompt, generated from the offspring by hand
+        offspring = self.graph.get_element(offspring_ids[0])
+        auto_id = find_exemplar(offspring.id, self.graph).id
+        exemplar_id = self.run_operation({
+            "operation": "generate", "initiator": offspring.to_dict(), "params": {**prompt, "prompt": "the sea"},
+        })["node_id"]
+        self.assertEqual(self.graph.G.nodes[exemplar_id].get("parent"), offspring.id)
+        self.assertEqual({e.id for e in find_exemplars(offspring.id, self.graph)}, {auto_id, exemplar_id})
+
+        form = json.loads((backend_dir / "engine" / "model_adapters" / "hf_causal_lm.json").read_text())["generate"]
+        presets = collect_exemplar_presets([offspring.id], self.graph, form)
+        sources = {s["exemplar_id"] for p in presets for s in p["sources"]}
+        self.assertEqual(sources, {auto_id, exemplar_id, text_id})
+        self.assertEqual(sorted(p["params"]["prompt"] for p in presets), ["tell me a story", "the sea"])
+
+    def test_import_then_generate_batch(self) -> None:
+        model_id = self.import_model()
         model = self.graph.get_element(model_id)
         self.assertEqual(model.adapter, "hf_causal_lm")
         self.assertTrue(any(layer["address"].endswith("q_proj") for layer in model.layers))

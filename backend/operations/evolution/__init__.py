@@ -33,8 +33,9 @@ from .recombine import (
 from .expression import express_individual_to_grating_artifact
 from .resolution import (
     extract_individual_parent_ids,
-    find_exemplar_audio,
-    find_exemplar_audios,
+    EXEMPLAR_TYPES,
+    find_exemplar,
+    find_exemplars,
     iter_lineage,
     resolve_exemplar_context,
     exemplar_generation_params,
@@ -80,8 +81,9 @@ __all__ = [
     "dispatch_recombine_operation",
     "express_individual_to_grating_artifact",
     "extract_individual_parent_ids",
-    "find_exemplar_audio",
-    "find_exemplar_audios",
+    "EXEMPLAR_TYPES",
+    "find_exemplar",
+    "find_exemplars",
     "iter_lineage",
     "resolve_exemplar_context",
     "exemplar_generation_params",

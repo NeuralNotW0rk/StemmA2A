@@ -26,7 +26,12 @@ from utils.errors import job_traceback
 
 from ..base import Operation
 from ..registry import register
-from .resolution import extract_individual_parent_ids, reject_legacy_baseline, resolve_exemplar_context
+from .resolution import (
+    EXEMPLAR_NODE_TYPES,
+    extract_individual_parent_ids,
+    reject_legacy_baseline,
+    resolve_exemplar_context,
+)
 from .wrap_individual import wrap_precursor_as_individual
 
 
@@ -439,7 +444,7 @@ async def dispatch_scatter_operation(
             or data.get("precursor_audio_id")
             or data.get("source_node")
             or data.get("source_node_id")
-            or (initiator_id if initiator_type == "audio" else None)
+            or (initiator_id if initiator_type in EXEMPLAR_NODE_TYPES else None)
         )
         if precursor_val:
             wrap_json, wrap_code = await wrap_precursor_as_individual(
