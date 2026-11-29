@@ -1,7 +1,7 @@
 """Adapter for Hugging Face causal language models (e.g. Qwen2.5-0.5B-Instruct), generating Text artifacts."""
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import torch
 from coolname import generate_slug
@@ -14,6 +14,9 @@ from param_graph.elements.models.hf_causal_lm_element import HFCausalLMModel
 from utils.filesystem import get_path_size
 from utils.hf_hub import hub_online
 from utils.uid import UIDMismatchError
+
+if TYPE_CHECKING:
+    from operations.bake.merge import MergeReport
 
 # The files a model folder is made of. Downloads from the Hub are limited to these, so README images,
 # ONNX exports and duplicate PyTorch .bin weights don't become part of the model's identity.
@@ -49,6 +52,37 @@ def validate_checkpoint_dir(checkpoint_dir: Path) -> dict:
             f"'{checkpoint_dir}' has no tokenizer (expected {' or '.join(TOKENIZER_FILES)} next to the weights)."
         )
     return config
+
+
+def bake_model_folder(
+    checkpoint_dir: Path,
+    gratings: list[tuple[Any, float]],
+    tied_output: str,
+    output_dir: Path,
+) -> "MergeReport":
+    """
+    Writes a copy of the model folder with the gratings merged into its weights: the same tokenizer and
+    support files, the merged weights as safetensors in the original precision, and an updated config.
+    Merging runs in float32 on the CPU, so it needs no GPU and loses no precision before the final cast.
+    """
+    import shutil
+    from operations.bake.merge import merge_gratings
+
+    config = validate_checkpoint_dir(checkpoint_dir)
+    model = AutoModelForCausalLM.from_pretrained(checkpoint_dir, dtype=torch.float32, local_files_only=True)
+    model.eval()
+    report = merge_gratings(model, gratings, tied_output)
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    # Tokenizer, chat template and other support files carry over; weights and configs are rewritten
+    for item in checkpoint_dir.iterdir():
+        if item.is_file() and item.suffix != ".safetensors" and not item.name.endswith(".safetensors.index.json"):
+            shutil.copyfile(item, output_dir / item.name)
+
+    saved_dtype = config.get("torch_dtype") or config.get("dtype") or "float32"
+    model.to(getattr(torch, saved_dtype))
+    model.save_pretrained(output_dir, safe_serialization=True)
+    return report
 
 
 def download_from_hub(repo_id: str) -> Path:

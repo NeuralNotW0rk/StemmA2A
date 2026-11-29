@@ -22,6 +22,7 @@ setting makes irrelevant is greyed out.
 | [scatter](#scatter) | evolution | audio, individual, text |
 | [recombine](#recombine) | evolution | bundle, group, individual |
 | [express](#express) | evolution | group, individual |
+| [bake](#bake) | export | grating, individual |
 | [gain](#gain) | dsp | audio |
 | [normalize](#normalize) | dsp | audio |
 | [slice](#slice) | dsp | audio |
@@ -513,6 +514,41 @@ an individual again, or another individual with the same phenotype, reuses the e
 **Individual(s)** · nodes (individual) · required
 
 The individuals to express. Each genome is written out as its own grating, the individual's phenotype as a standalone file, placed inside the individual. Switched-off layers stay off and their stored weights are not kept. Generating doesn't need this; express to reuse or share an individual as a grating.
+
+---
+
+## bake
+
+Merges individuals and gratings into their base model's weights and adds the result as a new model,
+linked from its sources by **baked into** edges. The baked model needs no gratings: generating from it
+gives what generating from the sources gave, and its folder works outside StemmA2A wherever a model of
+its kind does. Each baked folder records its sources in `stemma2a_bake.json`. Only Hugging Face
+language models can be baked so far.
+
+Bakes only weight changes (LoRA and DoRA). A source that bends activations (erode, ablate and so on)
+fails the bake, since no checkpoint can reproduce it.
+
+**Sources** · nodes · required
+
+The individuals and gratings to merge into the model. An individual contributes its genome together with its baseline grating, exactly as when generating from it. Several sources add up, like gratings stacked when generating. All must belong to the same base model.
+
+**Strength** · number · default 1
+
+Scales every source's change before it's merged, like a grating's strength when generating. 1 bakes the sources as they are, a negative value inverts them, and a value above 1 exaggerates them.
+
+**Tied Output Layer** · choice · default Untie
+
+Many small language models (Qwen2.5-0.5B among them) use one weight matrix both to read tokens in and to pick the next token out. A bend on the output layer (lm_head) can't change one use without the other once it's in the weights. Only matters when a source bends that layer, which every genome made by wrap_individual does.
+
+Options:
+
+- **Untie** (default): Gives the output layer its own copy of the matrix, so only it changes. The baked model behaves exactly like generating with the sources, but its layout differs from the original, so WebLLM's prebuilt library for the base model won't run it.
+- **Bend Both**: Bends the shared matrix, so the way tokens are read in changes too. The layout stays the same as the original's, so WebLLM's prebuilt library still runs it, but the model behaves differently from generating with the sources.
+- **Drop**: Leaves the output layer unbent and merges everything else. The layout stays the same as the original's, so WebLLM's prebuilt library still runs it.
+
+**Model Name** · text
+
+The name of the new model node. Left empty, it's the base model's name followed by the names of the sources baked into it, e.g. 'Qwen2.5-0.5B-Instruct (large-wasp)'. The baked model is identified by the contents of its folder, so baking the same sources again reuses it.
 
 ---
 

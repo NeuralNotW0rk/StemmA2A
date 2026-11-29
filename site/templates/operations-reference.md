@@ -141,6 +141,21 @@ an individual again, or another individual with the same phenotype, reuses the e
 
 ---
 
+## bake
+
+Merges individuals and gratings into their base model's weights and adds the result as a new model,
+linked from its sources by **baked into** edges. The baked model needs no gratings: generating from it
+gives what generating from the sources gave, and its folder works outside StemmA2A wherever a model of
+its kind does. Each baked folder records its sources in `stemma2a_bake.json`. Only Hugging Face
+language models can be baked so far.
+
+Bakes only weight changes (LoRA and DoRA). A source that bends activations (erode, ablate and so on)
+fails the bake, since no checkpoint can reproduce it.
+
+<!-- fields: bake -->
+
+---
+
 ## Audio processing
 
 Each of these takes a **Source Audio** node and produces new audio, linked to the source. Mono audio

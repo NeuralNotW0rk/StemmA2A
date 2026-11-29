@@ -9,11 +9,10 @@ from pathlib import Path
 import torch
 
 backend_dir = Path(__file__).resolve().parent.parent
-if str(backend_dir) not in sys.path:
-    sys.path.insert(0, str(backend_dir))
+for path in (backend_dir, backend_dir / "tests"):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
 
-from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
-from transformers import PreTrainedTokenizerFast, Qwen2Config, Qwen2ForCausalLM
 
 from diffracture.actant import Actant
 from diffracture.topology.bending import AblateElement
@@ -25,50 +24,7 @@ from param_graph.elements.artifacts.text_element import Text
 from param_graph.elements.base_elements import Asset
 from utils.uid import UIDMismatchError, XXH3_64, path_from_uid
 
-SPECIAL_TOKENS = ["<|endoftext|>", "<|im_start|>", "<|im_end|>"]
-CORPUS = ["tell me a short story about the lighthouse keeper and the sea at night. user assistant system"] * 20
-CHAT_TEMPLATE = (
-    "{% for message in messages %}<|im_start|> {{ message['role'] }} {{ message['content'] }} <|im_end|> "
-    "{% endfor %}{% if add_generation_prompt %}<|im_start|> assistant {% endif %}"
-)
-
-
-def write_tiny_model(folder: Path, chat_template: str | None = CHAT_TEMPLATE) -> None:
-    """
-    Saves a randomly initialised two-layer Qwen2 and a tiny tokenizer as a Hugging Face model folder. The
-    tokenizer is a byte-level BPE like Qwen's, since AutoTokenizer loads any qwen2 folder as a Qwen2Tokenizer.
-    """
-    tokenizer_object = Tokenizer(models.BPE())
-    tokenizer_object.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
-    tokenizer_object.decoder = decoders.ByteLevel()
-    trainer = trainers.BpeTrainer(
-        vocab_size=300, special_tokens=SPECIAL_TOKENS, initial_alphabet=pre_tokenizers.ByteLevel.alphabet()
-    )
-    tokenizer_object.train_from_iterator(CORPUS, trainer)
-    tokenizer = PreTrainedTokenizerFast(
-        tokenizer_object=tokenizer_object,
-        pad_token="<|endoftext|>",
-        eos_token="<|im_end|>",
-    )
-    vocab = tokenizer.get_vocab()
-    if chat_template:
-        tokenizer.chat_template = chat_template
-    tokenizer.save_pretrained(folder)
-
-    torch.manual_seed(0)
-    config = Qwen2Config(
-        vocab_size=len(vocab),
-        hidden_size=32,
-        intermediate_size=64,
-        num_hidden_layers=2,
-        num_attention_heads=4,
-        num_key_value_heads=2,
-        max_position_embeddings=128,
-        tie_word_embeddings=True,
-        eos_token_id=vocab["<|im_end|>"],
-        pad_token_id=vocab["<|endoftext|>"],
-    )
-    Qwen2ForCausalLM(config).save_pretrained(folder, safe_serialization=True)
+from tiny_lm import write_tiny_model
 
 
 class HFCausalLMTestCase(unittest.TestCase):
@@ -434,6 +390,79 @@ class TestGenerateThroughApp(unittest.TestCase):
         sources = {s["exemplar_id"] for p in presets for s in p["sources"]}
         self.assertEqual(sources, {auto_id, exemplar_id, text_id})
         self.assertEqual(sorted(p["params"]["prompt"] for p in presets), ["tell me a story", "the sea"])
+
+    def test_bake_offspring_into_a_model(self) -> None:
+        from operations.bake.bake import PROVENANCE_FILE
+
+        model_id = self.import_model()
+        prompt = {"prompt": "tell me a story", "max_new_tokens": 6, "temperature": 0.0}
+        text_id = self.run_operation({"operation": "generate", "model": model_id, **prompt})["node_id"]
+        result = self.run_operation({
+            "operation": "scatter", "initiator": self.graph.get_element(text_id).to_dict(),
+            "offspring_size": 1, "noise_scale": 0.5, "mutation_rate": 1.0,
+        })["result"]
+        child = self.graph.get_element(result["individual_ids"][0])
+
+        # The client only polls (and refreshes the graph when done) if the job reports itself pending
+        resp = self.client.post("/execute_operation", json={"operation": "bake", "initiator": child.to_dict()})
+        self.assertEqual(resp.status_code, 202)
+        self.assertEqual(resp.get_json()["status"], "pending")
+        baked = self.wait(resp.get_json()["job_id"])["result"]
+
+        node = self.graph.get_element(baked["node_id"])
+        self.assertEqual(node.adapter, "hf_causal_lm")
+        self.assertEqual(node.name, f"Tiny ({child.name})")
+        folder = Path(node.checkpoint.path)
+        self.assertEqual(folder, self.tmp / "project" / path_from_uid(node.id))
+        self.assertEqual(XXH3_64().from_directory(folder), node.id)
+        provenance = json.loads((folder / PROVENANCE_FILE).read_text(encoding="utf-8"))
+        self.assertEqual(provenance["sources"][0]["id"], child.id)
+        self.assertEqual(provenance["tied_output"], "untie")
+        # wrap_individual puts a gene on every linear layer, the tied output layer included
+        self.assertIn("lm_head", baked["merged_layers"])
+        self.assertTrue(baked["untied_output"])
+        self.assertEqual(self.graph.G.get_edge_data(child.id, node.id).get("relation"), "baked_to")
+
+        # Baking the same source again reuses the content-addressed model
+        again = self.run_operation({"operation": "bake", "initiator": child.to_dict()})["result"]
+        self.assertEqual(again["node_id"], node.id)
+
+        dropped = self.run_operation({
+            "operation": "bake", "initiator": child.to_dict(), "params": {"tied_output": "drop", "name": "Dropped"},
+        })["result"]
+        self.assertEqual(dropped["dropped_layers"], ["lm_head"])
+        self.assertNotEqual(dropped["node_id"], node.id)
+
+        # The baked model generates like any imported model
+        baked_text = self.run_operation({"operation": "generate", "model": node.id, **prompt})
+        self.assertIsInstance(self.graph.get_element(baked_text["node_id"]), Text)
+
+    def test_bake_rejects_activation_bending(self) -> None:
+        from diffracture.topology.bending import AblateElement as Ablate
+
+        model_id = self.import_model()
+        grating = Grating()
+        grating.add_element(Ablate(address="model.layers.0.mlp.down_proj", indices=[0]))
+        path = self.tmp / "ablate.safetensors"
+        grating.save(str(path))
+        artifact = GratingArtifact(
+            id="ablate-g", name="Ablate", context={},
+            file=Asset(path=str(path), uid="ablate-g", extension=".safetensors"), base_model_id=model_id,
+        )
+        self.graph.add_element(artifact)
+
+        resp = self.client.post("/execute_operation", json={"operation": "bake", "initiator": artifact.to_dict()})
+        job_id = resp.get_json()["job_id"]
+        import time
+        deadline = time.time() + 60
+        while time.time() < deadline:
+            data = self.client.get(f"/job_status/{job_id}").get_json()
+            if data.get("status") in ("completed", "failed"):
+                break
+            time.sleep(0.05)
+        self.assertEqual(data["status"], "failed")
+        self.assertIn("bend activations", data["error"])
+        self.assertFalse((self.tmp / "project" / "tmp" / f"bake_{job_id}").exists())
 
     def test_import_then_generate_batch(self) -> None:
         model_id = self.import_model()

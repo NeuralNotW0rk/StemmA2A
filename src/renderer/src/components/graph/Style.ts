@@ -113,7 +113,8 @@ const RELATION_LABELS: Record<string, string> = {
   expressed_to: 'expressed as',
   member: 'member of',
   expands: 'contains',
-  pivot: 'pivot'
+  pivot: 'pivot',
+  baked_to: 'baked into'
 }
 
 export function edgeRelationLabel(edge: EdgeSingular): string {

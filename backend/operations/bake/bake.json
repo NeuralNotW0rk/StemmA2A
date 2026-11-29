@@ -1,0 +1,46 @@
+{
+  "name": "bake",
+  "description": "Merge individuals and gratings into their base model's weights, making a standalone model",
+  "category": "export",
+  "execution": "queued",
+  "initiator_types": ["individual", "grating"],
+  "context_overrides": {},
+  "form_config": [
+    {
+      "name": "sources",
+      "type": "node-list",
+      "label": "Sources",
+      "description": "The individuals and gratings to merge into the model. An individual contributes its genome together with its baseline grating, exactly as when generating from it. Several sources add up, like gratings stacked when generating. All must belong to the same base model.",
+      "filter": {
+        "_one_of": { "type": ["individual", "grating"] }
+      },
+      "required": true,
+      "minItems": 1
+    },
+    {
+      "name": "strength",
+      "type": "float",
+      "label": "Strength",
+      "description": "Scales every source's change before it's merged, like a grating's strength when generating. 1 bakes the sources as they are, a negative value inverts them, and a value above 1 exaggerates them.",
+      "defaultValue": 1.0
+    },
+    {
+      "name": "tied_output",
+      "type": "select",
+      "label": "Tied Output Layer",
+      "description": "Many small language models (Qwen2.5-0.5B among them) use one weight matrix both to read tokens in and to pick the next token out. A bend on the output layer (lm_head) can't change one use without the other once it's in the weights. Only matters when a source bends that layer, which every genome made by wrap_individual does.",
+      "defaultValue": "untie",
+      "options": [
+        { "label": "Untie", "value": "untie", "description": "Gives the output layer its own copy of the matrix, so only it changes. The baked model behaves exactly like generating with the sources, but its layout differs from the original, so WebLLM's prebuilt library for the base model won't run it." },
+        { "label": "Bend Both", "value": "shared", "description": "Bends the shared matrix, so the way tokens are read in changes too. The layout stays the same as the original's, so WebLLM's prebuilt library still runs it, but the model behaves differently from generating with the sources." },
+        { "label": "Drop", "value": "drop", "description": "Leaves the output layer unbent and merges everything else. The layout stays the same as the original's, so WebLLM's prebuilt library still runs it." }
+      ]
+    },
+    {
+      "name": "name",
+      "type": "text",
+      "label": "Model Name",
+      "description": "The name of the new model node. Left empty, it's the base model's name followed by the names of the sources baked into it, e.g. 'Qwen2.5-0.5B-Instruct (large-wasp)'. The baked model is identified by the contents of its folder, so baking the same sources again reuses it."
+    }
+  ]
+}
