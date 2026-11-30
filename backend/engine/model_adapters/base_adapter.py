@@ -52,6 +52,10 @@ def operation(name: str, is_standard: bool = True, description: str = "", initia
     return decorator
 
 class ModelAdapter(ABC):
+    # The layer that maps the model's last hidden state to its output (e.g. a language model's lm_head),
+    # which evolution can be told to leave unbent. None when the model has no such separate layer.
+    output_layer_address: str | None = None
+
     def __init__(self, uid_generator: UIDGenerator = None) -> None:
         if uid_generator is None:
             # Set default uid generator (XXH3_64)

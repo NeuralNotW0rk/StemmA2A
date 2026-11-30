@@ -402,6 +402,10 @@ The artifact to start evolving from. It becomes the first exemplar of a new gene
 
 How many independent directions each layer can change in. Every linear layer of the model gets an adapter of this rank, fixed for the whole lineage. Rank 1 keeps changes simple and focused; higher ranks allow richer changes. Mutation Strength means the same at every rank.
 
+**Bend Output Layer** · on/off · default on
+
+Whether the genome includes the layer that turns the model's final state into its output (a language model's lm_head). Off leaves that layer out, so no descendant ever bends it. Turn it off for a lineage you'll bake for WebLLM: small models such as Qwen2.5-0.5B share that layer's weights with their input embeddings, and only a bake that leaves it unbent keeps the layout WebLLM's prebuilt libraries run. Fixed for the whole lineage.
+
 You don't have to wrap first: **Scatter** on an audio or text node wraps it automatically.
 
 ---
@@ -538,7 +542,7 @@ Scales every source's change before it's merged, like a grating's strength when 
 
 **Tied Output Layer** · choice · default Untie
 
-Many small language models (Qwen2.5-0.5B among them) use one weight matrix both to read tokens in and to pick the next token out. A bend on the output layer (lm_head) can't change one use without the other once it's in the weights. Only matters when a source bends that layer, which every genome made by wrap_individual does.
+Many small language models (Qwen2.5-0.5B among them) use one weight matrix both to read tokens in and to pick the next token out. A bend on the output layer (lm_head) can't change one use without the other once it's in the weights. Only matters when a source bends that layer, which genomes do unless their lineage was wrapped with Bend Output Layer off (the way to evolve for WebLLM).
 
 Options:
 

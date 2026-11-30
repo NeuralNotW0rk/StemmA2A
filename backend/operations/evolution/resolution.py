@@ -19,6 +19,15 @@ EXEMPLAR_NODE_TYPES = frozenset({"audio", "image", "text"})
 Exemplar = Audio | Image | Text
 
 
+def individual_alias(generation: int, index: Optional[int] = None) -> str:
+    """
+    The generated label of an Individual: its generation and, within the scatter or recombination that
+    made it, its 1-based index ("Gen 2 #3"). Wrapped baselines have no index ("Gen 0"). The name stays the
+    Individual's own (a slug, or whatever it's renamed to), so it can travel, e.g. into a baked model's name.
+    """
+    return f"Gen {generation}" if index is None else f"Gen {generation} #{index}"
+
+
 def reject_legacy_baseline(individual: Any) -> None:
     """
     Fails fast on an individual that still stores its baseline as a file path. The baseline-references
@@ -419,9 +428,10 @@ def collect_exemplar_presets(
                     if source is None:
                         preset["sources"].append({
                             "exemplar_id": exemplar.id,
-                            "exemplar_name": getattr(exemplar, "alias", None) or exemplar.name,
+                            # Aliases are graph node attributes, not element fields
+                            "exemplar_name": param_graph.G.nodes[exemplar.id].get("alias") or exemplar.name,
                             "individual_id": node_id,
-                            "individual_name": getattr(node, "alias", None) or getattr(node, "name", node_id),
+                            "individual_name": param_graph.G.nodes[node_id].get("alias") or getattr(node, "name", node_id),
                             "distance": depth,
                         })
                     elif depth < source["distance"]:

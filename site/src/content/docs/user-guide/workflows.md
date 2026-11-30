@@ -87,7 +87,7 @@ This is StemmA2A's main loop. You evolve **changes to the model**, judged by ear
 1. **Pick a starting point.** Generate something you like with the model you want to evolve.
 2. **Scatter it.** Right-click the audio (or text) node and choose **Scatter**. It is wrapped as a
    generation-0 individual automatically. You can also run **wrap_individual** first if you want to
-   choose the LoRA rank.
+   choose the LoRA rank, or to turn off **Bend Output Layer** for a lineage you'll bake for WebLLM.
    - Start with the defaults: **10** children at **σ = 0.1**.
    - With **Auto-Generate Exemplars** on, each child is rendered with the same prompt and seed as its
      parent's exemplar. Every difference you hear therefore comes from the model change.

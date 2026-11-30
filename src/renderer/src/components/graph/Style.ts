@@ -76,6 +76,27 @@ function getBundleIcon(memberType?: string): string {
   return BUNDLE_STACKED_ICONS.default
 }
 
+/**
+ * An individual's label: its generated alias ("Gen 2 #3"), falling back to its name. Detailed view adds the
+ * name ("large-wasp"), which is what travels with it, e.g. into a baked model's name. Fitness and a
+ * phenotype-duplicate badge are appended.
+ */
+function individualLabel(node: NodeSingular, detailed: boolean): string {
+  const name = (node.data('name') || node.data('id')) as string
+  const alias = node.data('alias') as string | undefined
+  let label = alias || name
+  if (detailed && alias && alias !== name) {
+    label = `${name}\n[${alias}]`
+  }
+  const isDuplicate =
+    node.data('phenotype_status') === 'duplicate' ||
+    node.data('context')?.phenotype_status === 'duplicate'
+  if (isDuplicate) label += ' [Duplicate]'
+  const fitness = node.data('fitness')
+  if (fitness !== undefined && fitness !== null) label += `\n[fit: ${fitness}]`
+  return label
+}
+
 const TEXT_LABEL_CHARS = 40
 
 // The first line of a generated text, shortened to fit under its node
@@ -415,18 +436,7 @@ const defaultStyle: CssStyleDeclaration[] = [
   {
     selector: 'node[type="individual"]',
     style: {
-      label: (node: NodeSingular): string => {
-        const name = (node.data('name') || node.data('id')) as string
-        const fitness = node.data('fitness')
-        const isDuplicate =
-          node.data('phenotype_status') === 'duplicate' ||
-          node.data('context')?.phenotype_status === 'duplicate'
-        const dupBadge = isDuplicate ? ' [Duplicate]' : ''
-        if (fitness !== undefined && fitness !== null) {
-          return `${name}${dupBadge}\n[fit: ${fitness}]`
-        }
-        return `${name}${dupBadge}`
-      },
+      label: (node: NodeSingular): string => individualLabel(node, false),
       'text-valign': 'top',
       'text-margin-y': -8,
       'border-width': 2,
@@ -455,6 +465,12 @@ const defaultStyle: CssStyleDeclaration[] = [
       padding: '12px',
       width: 30,
       height: 30
+    }
+  },
+  {
+    selector: 'node[type="individual"].detailed',
+    style: {
+      label: (node: NodeSingular): string => individualLabel(node, true)
     }
   },
   {

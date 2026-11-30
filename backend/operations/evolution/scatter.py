@@ -29,6 +29,7 @@ from ..registry import register
 from .resolution import (
     EXEMPLAR_NODE_TYPES,
     extract_individual_parent_ids,
+    individual_alias,
     reject_legacy_baseline,
     resolve_exemplar_context,
 )
@@ -294,10 +295,9 @@ def scatter_evolution_task(
                 "mutated": True
             }
 
-            slug = generate_slug(2)
             child_node = Individual(
                 id=child_ind_id,
-                name=f"Gen {next_generation} - Scatter {i+1} ({slug})",
+                name=generate_slug(2),
                 file=Asset(path=str(saved_genome_path), uid=child_ind_id, extension=".safetensors"),
                 base_model_id=model_id,
                 baseline_grating_id=baseline_grating_id,
@@ -309,7 +309,10 @@ def scatter_evolution_task(
                 if not param_graph.add_element(child_node, allow_duplicates=False):
                     return False
                 child_genome.save(str(saved_genome_path))
-                param_graph.update_element(child_node.id, {"parent": group_id})
+                param_graph.update_element(child_node.id, {
+                    "parent": group_id,
+                    "alias": individual_alias(next_generation, i + 1),
+                })
                 param_graph.link(model_element, child_node, relation='binds_to')
                 if selected_parent.id != child_ind_id:
                     param_graph.link(selected_parent, child_node, relation='parent')

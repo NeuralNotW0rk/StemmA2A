@@ -242,6 +242,27 @@ class TestGroupDynamicLabeling(unittest.TestCase):
         self.assertIn("duration_padding_sec: 6.0", full_alias)
 
 
+    def test_individual_groups_keep_their_generated_labels(self):
+        """Evolution groups and their individuals are labeled from the lineage, never from context diffs."""
+        from param_graph.elements.artifacts.individual_element import Individual
+
+        for i in (1, 2):
+            individual = Individual(
+                id=f"ind{i}", name=f"slug-{i}", file=Asset(path=f"{i}.safetensors", uid=f"ind{i}"),
+                base_model_id="model", generation=1, context={"scatter_operation": {"seed": i}},
+            )
+            self.graph.add_element(individual)
+            self.graph.update_element(individual.id, {"alias": f"Gen 1 #{i}"})
+        self.graph.add_element(Group(id="grp_scatter", member_ids=["ind1", "ind2"], member_type="individual"))
+        self.graph.update_element("grp_scatter", {"alias": "Scatter (Gen 1)"})
+
+        update_group_labels("grp_scatter")
+
+        self.assertEqual(self.graph.G.nodes["grp_scatter"]["alias"], "Scatter (Gen 1)")
+        self.assertEqual(self.graph.G.nodes["ind1"]["alias"], "Gen 1 #1")
+        self.assertEqual(self.graph.G.nodes["ind2"]["alias"], "Gen 1 #2")
+
+
 if __name__ == "__main__":
     unittest.main()
 

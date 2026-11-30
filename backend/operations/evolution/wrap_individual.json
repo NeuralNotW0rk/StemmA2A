@@ -25,6 +25,13 @@
       "min": 1,
       "max": 128,
       "allowSequence": false
+    },
+    {
+      "name": "bend_output_layer",
+      "type": "boolean",
+      "label": "Bend Output Layer",
+      "description": "Whether the genome includes the layer that turns the model's final state into its output (a language model's lm_head). Off leaves that layer out, so no descendant ever bends it. Turn it off for a lineage you'll bake for WebLLM: small models such as Qwen2.5-0.5B share that layer's weights with their input embeddings, and only a bake that leaves it unbent keeps the layout WebLLM's prebuilt libraries run. Fixed for the whole lineage.",
+      "defaultValue": true
     }
   ]
 }

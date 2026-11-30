@@ -43,7 +43,12 @@ from utils.errors import job_traceback
 
 from ..base import Operation
 from ..registry import register
-from .resolution import extract_individual_parent_ids, reject_legacy_baseline, resolve_exemplar_context
+from .resolution import (
+    extract_individual_parent_ids,
+    individual_alias,
+    reject_legacy_baseline,
+    resolve_exemplar_context,
+)
 
 
 
@@ -374,10 +379,9 @@ def recombine_evolution_task(
                 "mutated": record.lineage.mutated
             }
 
-            slug = generate_slug(2)
             child_node = Individual(
                 id=child_ind_id,
-                name=f"Gen {next_generation} - Ind {i+1} ({slug})",
+                name=generate_slug(2),
                 file=Asset(path=str(child_genome_path), uid=child_ind_id, extension=".safetensors"),
                 base_model_id=model_id,
                 baseline_grating_id=baseline_grating_id,
@@ -389,7 +393,10 @@ def recombine_evolution_task(
                 if not param_graph.add_element(child_node, allow_duplicates=False):
                     return False
                 child_genome.save(str(child_genome_path))
-                param_graph.update_element(child_node.id, {"parent": gen_group_id})
+                param_graph.update_element(child_node.id, {
+                    "parent": gen_group_id,
+                    "alias": individual_alias(next_generation, i + 1),
+                })
                 param_graph.link(model_element, child_node, relation='binds_to')
 
                 for p_id in record.lineage.parent_ids:

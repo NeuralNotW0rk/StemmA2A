@@ -10,7 +10,13 @@ backend_dir = Path(__file__).resolve().parent.parent
 if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 
-from utils.migrations import migrate_batch_to_group, migrate_baseline_references, migrate_genome_encoding, migrate_prune_baselines
+from utils.migrations import (
+    migrate_batch_to_group,
+    migrate_baseline_references,
+    migrate_genome_encoding,
+    migrate_individual_aliases,
+    migrate_prune_baselines,
+)
 
 
 class TestMigrations(unittest.TestCase):
@@ -355,6 +361,42 @@ class TestMigrations(unittest.TestCase):
             graph_file.touch()
             migrate_batch_to_group(project_path)
             self.assertEqual(graph_file.stat().st_size, 0)
+        finally:
+            shutil.rmtree(tmp_dir)
+
+
+    def test_individual_aliases_migration(self):
+        tmp_dir = tempfile.mkdtemp()
+        project_path = Path(tmp_dir)
+        try:
+            nodes = [
+                {"data": {"id": "a", "type": "individual", "name": "Gen 2 - Scatter 3 (large-wasp)",
+                          "alias": "noise_scale: 0.1", "full_alias": "noise_scale: 0.1"}},
+                {"data": {"id": "b", "type": "individual", "name": "Gen 4 - Ind 10 (calm-otter)"}},
+                {"data": {"id": "c", "type": "individual", "name": "kick loop - Baseline (brave-fox)"}},
+                {"data": {"id": "d", "type": "individual", "name": "my favourite"}},
+                {"data": {"id": "e", "type": "audio", "name": "Gen 1 - Scatter 1 (not-an-individual)"}},
+            ]
+            (project_path / "graph.json").write_text(
+                json.dumps({"graph": {"elements": {"nodes": nodes, "edges": []}}}), encoding="utf-8"
+            )
+
+            migrate_individual_aliases(project_path)
+
+            data = json.loads((project_path / "graph.json").read_text(encoding="utf-8"))
+            migrated = {n["data"]["id"]: n["data"] for n in data["graph"]["elements"]["nodes"]}
+            self.assertEqual((migrated["a"]["name"], migrated["a"]["alias"]), ("large-wasp", "Gen 2 #3"))
+            self.assertNotIn("full_alias", migrated["a"])
+            self.assertEqual((migrated["b"]["name"], migrated["b"]["alias"]), ("calm-otter", "Gen 4 #10"))
+            self.assertEqual((migrated["c"]["name"], migrated["c"]["alias"]), ("brave-fox", "Gen 0"))
+            # Names the user chose, and other node types, are left as they are
+            self.assertEqual(migrated["d"], {"id": "d", "type": "individual", "name": "my favourite"})
+            self.assertEqual(migrated["e"]["name"], "Gen 1 - Scatter 1 (not-an-individual)")
+
+            # Running it again changes nothing
+            before = (project_path / "graph.json").read_text(encoding="utf-8")
+            migrate_individual_aliases(project_path)
+            self.assertEqual((project_path / "graph.json").read_text(encoding="utf-8"), before)
         finally:
             shutil.rmtree(tmp_dir)
 

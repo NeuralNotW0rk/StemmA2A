@@ -28,7 +28,7 @@
       "name": "tied_output",
       "type": "select",
       "label": "Tied Output Layer",
-      "description": "Many small language models (Qwen2.5-0.5B among them) use one weight matrix both to read tokens in and to pick the next token out. A bend on the output layer (lm_head) can't change one use without the other once it's in the weights. Only matters when a source bends that layer, which every genome made by wrap_individual does.",
+      "description": "Many small language models (Qwen2.5-0.5B among them) use one weight matrix both to read tokens in and to pick the next token out. A bend on the output layer (lm_head) can't change one use without the other once it's in the weights. Only matters when a source bends that layer, which genomes do unless their lineage was wrapped with Bend Output Layer off (the way to evolve for WebLLM).",
       "defaultValue": "untie",
       "options": [
         { "label": "Untie", "value": "untie", "description": "Gives the output layer its own copy of the matrix, so only it changes. The baked model behaves exactly like generating with the sources, but its layout differs from the original, so WebLLM's prebuilt library for the base model won't run it." },

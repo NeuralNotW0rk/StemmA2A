@@ -376,6 +376,12 @@ class TestGenerateThroughApp(unittest.TestCase):
         self.assertIsInstance(self.graph.get_element(gen0_id), Individual)
         self.assertEqual(find_exemplar(gen0_id, self.graph).id, text_id)
 
+        # Names are plain slugs; the generation and index are a generated alias
+        self.assertEqual(self.graph.G.nodes[gen0_id]["alias"], "Gen 0")
+        for index, child_id in enumerate(offspring_ids, start=1):
+            self.assertEqual(self.graph.G.nodes[child_id]["alias"], f"Gen 1 #{index}")
+            self.assertRegex(self.graph.get_element(child_id).name, r"^[a-z]+-[a-z]+$")
+
         # A further exemplar with a new prompt, generated from the offspring by hand
         offspring = self.graph.get_element(offspring_ids[0])
         auto_id = find_exemplar(offspring.id, self.graph).id
@@ -436,6 +442,55 @@ class TestGenerateThroughApp(unittest.TestCase):
         # The baked model generates like any imported model
         baked_text = self.run_operation({"operation": "generate", "model": node.id, **prompt})
         self.assertIsInstance(self.graph.get_element(baked_text["node_id"]), Text)
+
+    def test_lineage_without_output_layer_bakes_tied(self) -> None:
+        from evolution.genome import LoRAGenome
+
+        model_id = self.import_model()
+        prompt = {"prompt": "tell me a story", "max_new_tokens": 6, "temperature": 0.0}
+        text = self.graph.get_element(self.run_operation({"operation": "generate", "model": model_id, **prompt})["node_id"])
+
+        resp = self.client.post("/execute_operation", json={
+            "operation": "wrap_individual", "initiator": text.to_dict(), "bend_output_layer": False,
+        })
+        self.assertEqual(resp.status_code, 200, resp.get_json())
+        gen0 = self.graph.get_element(resp.get_json()["node_id"])
+        self.assertFalse(gen0.context["bend_output_layer"])
+        addresses = {gene.address for gene in LoRAGenome.load(gen0.file.path)}
+        self.assertNotIn("lm_head", addresses)
+        self.assertIn("model.layers.0.mlp.down_proj", addresses)
+
+        child_id = self.run_operation({
+            "operation": "scatter", "initiator": gen0.to_dict(),
+            "offspring_size": 1, "noise_scale": 0.5, "mutation_rate": 1.0,
+        })["result"]["individual_ids"][0]
+        self.assertNotIn("lm_head", {g.address for g in LoRAGenome.load(self.graph.get_element(child_id).file.path)})
+
+        # Even the default Untie has nothing to untie, so the baked model keeps the tied layout
+        baked = self.run_operation({"operation": "bake", "initiator": self.graph.get_element(child_id).to_dict()})["result"]
+        self.assertNotIn("lm_head", baked["merged_layers"])
+        self.assertFalse(baked["untied_output"])
+        self.assertEqual(baked["dropped_layers"], [])
+        self.assertTrue(self.graph.get_element(baked["node_id"]).config["tie_word_embeddings"])
+
+    def test_output_layer_toggle_refuses_a_grating_that_bends_it(self) -> None:
+        model_id = self.import_model()
+        grating = Grating()
+        grating.add_element(LoRAElement.for_parameter("lm_head", torch.zeros(300, 32), rank=1, param="weight"))
+        path = self.tmp / "head.safetensors"
+        grating.save(str(path))
+        artifact = GratingArtifact(
+            id="head-g", name="Head", context={"model_id": model_id},
+            file=Asset(path=str(path), uid="head-g", extension=".safetensors"), base_model_id=model_id,
+        )
+        self.graph.add_element(artifact)
+
+        resp = self.client.post("/execute_operation", json={
+            "operation": "wrap_individual", "initiator": artifact.to_dict(), "model": model_id,
+            "bend_output_layer": False,
+        })
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("bends the output layer (lm_head)", resp.get_json()["error"])
 
     def test_bake_rejects_activation_bending(self) -> None:
         from diffracture.topology.bending import AblateElement as Ablate

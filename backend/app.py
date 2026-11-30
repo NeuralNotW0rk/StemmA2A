@@ -2130,6 +2130,14 @@ def update_group_labels(group_id: str):
     if not member_ids:
         return
 
+    # Evolution groups label themselves ("Scatter (Gen 2)") and their individuals ("Gen 2 #3") from the
+    # lineage, which diffs of the individuals' scatter and recombination records would only obscure
+    if group_node_attrs.get('member_type') == 'individual' or all(
+        param_graph.G.nodes[m_id].get('type') == 'individual'
+        for m_id in member_ids if param_graph.G.has_node(m_id)
+    ):
+        return
+
     shared_context = {}
     member_diffs = {m_id: {} for m_id in member_ids}
     

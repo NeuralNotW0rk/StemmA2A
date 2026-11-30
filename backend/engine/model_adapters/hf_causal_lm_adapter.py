@@ -95,6 +95,9 @@ def download_from_hub(repo_id: str) -> Path:
 
 
 class HFCausalLMAdapter(ModelAdapter):
+    # Shares its weight with the input embeddings in tied models such as Qwen2.5-0.5B
+    output_layer_address = "lm_head"
+
     def __init__(self) -> None:
         super().__init__()
         self.name = 'hf_causal_lm'

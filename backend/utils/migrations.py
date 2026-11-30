@@ -530,6 +530,53 @@ def migrate_prune_baselines(project_path: Path) -> None:
     print(f"Removed {len(removable)} baseline grating(s) no longer needed in {project_path.name} (original graph kept at {backup_file.name})")
 
 
+def migrate_individual_aliases(project_path: Path) -> None:
+    """
+    Splits the generated label out of Individual names: "Gen 2 - Scatter 3 (large-wasp)" and
+    "Gen 2 - Ind 3 (large-wasp)" become the name "large-wasp" with the alias "Gen 2 #3", and
+    "<precursor> - Baseline (large-wasp)" becomes "large-wasp" with the alias "Gen 0". Names that don't
+    follow these patterns were chosen by the user and are left as they are.
+    """
+    import json
+    import re
+
+    from operations.evolution.resolution import individual_alias
+
+    graph_file = project_path / "graph.json"
+    if not graph_file.exists() or graph_file.stat().st_size == 0:
+        return
+    try:
+        with open(graph_file, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except json.JSONDecodeError as e:
+        print(f"Warning: Could not parse {graph_file} for migration (invalid JSON): {e}")
+        return
+
+    offspring = re.compile(r"^Gen (\d+) - (?:Scatter|Ind) (\d+) \((.+)\)$")
+    baseline = re.compile(r"^.+ - Baseline \((.+)\)$")
+    migrated = 0
+    for node in data.get("graph", {}).get("elements", {}).get("nodes", []):
+        node_data = node.get("data", {})
+        if node_data.get("type") != "individual" or not isinstance(node_data.get("name"), str):
+            continue
+        if match := offspring.match(node_data["name"]):
+            node_data["name"] = match.group(3)
+            node_data["alias"] = individual_alias(int(match.group(1)), int(match.group(2)))
+        elif match := baseline.match(node_data["name"]):
+            node_data["name"] = match.group(1)
+            node_data["alias"] = individual_alias(0)
+        else:
+            continue
+        # Any full_alias was written by group labeling, which no longer labels individuals
+        node_data.pop("full_alias", None)
+        migrated += 1
+
+    if migrated:
+        with open(graph_file, "w", encoding="utf-8") as f:
+            json.dump(data, f, separators=(",", ":"))
+        print(f"Moved generation labels of {migrated} individuals from their names into aliases in {graph_file}")
+
+
 def run_global_migrations(data_cache_root: Path) -> None:
     """
     Runs all startup global data cache migrations.
@@ -584,3 +631,4 @@ def run_project_migrations(project_path: Path) -> None:
     migrate_baseline_references(project_path)
     migrate_genome_encoding(project_path)
     migrate_prune_baselines(project_path)
+    migrate_individual_aliases(project_path)

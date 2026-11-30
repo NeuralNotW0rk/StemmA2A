@@ -13,7 +13,7 @@ from param_graph.elements.base_elements import Asset
 from diffracture.topology.grating import Grating as DiffractureGrating
 from evolution.genome import LoRAGenome
 from utils.uid import XXH3_64, grating_uid
-from .resolution import EXEMPLAR_TYPES
+from .resolution import EXEMPLAR_TYPES, individual_alias
 
 
 def wrap_artifact_as_individual(
@@ -54,6 +54,28 @@ def wrap_artifact_as_individual(
         fitness=fitness,
         context=context or {},
     )
+
+
+def _bool_option(data: dict[str, Any], params: dict[str, Any], name: str, default: bool) -> bool:
+    """A boolean request option, which may arrive as a bool or as its string form."""
+    value = data.get(name, params.get(name))
+    if value is None:
+        return default
+    if isinstance(value, str):
+        if value.lower() not in ("true", "false"):
+            raise ValueError(f"'{name}' must be true or false, not '{value}'.")
+        return value.lower() == "true"
+    return bool(value)
+
+
+def _output_layer_address(model_element: Model) -> Optional[str]:
+    """The model's output layer, as its adapter declares it (None when it has no separate one)."""
+    from engine.engine import ADAPTER_REGISTRY
+
+    adapter_class = ADAPTER_REGISTRY.get(model_element.adapter)
+    if adapter_class is None:
+        raise ValueError(f"Adapter '{model_element.adapter}' not found.")
+    return adapter_class.output_layer_address
 
 
 async def wrap_precursor_as_individual(
@@ -174,6 +196,18 @@ async def wrap_precursor_as_individual(
     if err_dict is not None:
         return err_dict, err_code  # type: ignore
 
+    # Off keeps the output layer out of the genome, so no descendant ever bends it. A tied output layer
+    # (Qwen2.5-0.5B's lm_head) then stays tied when baked, which WebLLM's prebuilt libraries require
+    try:
+        bend_output_layer = _bool_option(data, params, "bend_output_layer", True)
+    except ValueError as e:
+        return {"error": str(e)}, 400
+    output_layer = None
+    if not bend_output_layer:
+        output_layer = _output_layer_address(model_element)
+        if output_layer is None:
+            return {"error": f"'{model_element.name}' has no separate output layer to leave out of the genome."}, 400
+
     # Generation 0 is built from a freshly initialized grating. Genomes carry their own topology, so that
     # grating is only kept (as a hidden baseline) when it holds elements that cannot become genes
     new_baseline_grating = None
@@ -186,18 +220,15 @@ async def wrap_precursor_as_individual(
                 if not isinstance(baseline_grating, Grating):
                     return {"error": f"Node '{baseline_grating_id}' is not a valid grating."}, 400
                 base_grating_path = baseline_grating.file.path
-                baseline_name = baseline_grating.name
                 diff_base_grating = DiffractureGrating.load(base_grating_path)
         else:
             baseline_grating = param_graph.get_element(baseline_grating_id)
             if not isinstance(baseline_grating, Grating):
                 return {"error": f"Node '{baseline_grating_id}' is not a valid grating."}, 400
             base_grating_path = baseline_grating.file.path
-            baseline_name = baseline_grating.name
             diff_base_grating = DiffractureGrating.load(base_grating_path)
     elif isinstance(precursor_node, Grating):
         base_grating_path = precursor_node.file.path
-        baseline_name = precursor_node.name
         diff_base_grating = DiffractureGrating.load(base_grating_path)
         baseline_grating_id = precursor_node.id
     else:
@@ -205,7 +236,9 @@ async def wrap_precursor_as_individual(
         if not elements_input:
             engine = engine_provider.get_engine()
             layers = await engine.get_model_layers(model_element)
-            linear_layers = [l for l in layers if "Linear" in l.get("type", "")]
+            linear_layers = [
+                l for l in layers if "Linear" in l.get("type", "") and l["address"] != output_layer
+            ]
             if not linear_layers:
                 return {"error": f"No compatible Linear layers found on model '{model_id}' for LoRA genome."}, 400
 
@@ -230,7 +263,6 @@ async def wrap_precursor_as_individual(
 
         engine = engine_provider.get_engine()
         diff_base_grating = await engine.build_grating(model_element, elements_input)
-        baseline_name = precursor_node.name or precursor_node.alias or "Artifact"
 
         if any("lora_down" not in el.params or "lora_up" not in el.params for el in diff_base_grating.nodes.values()):
             grating_id = grating_uid(diff_base_grating, uid_gen)
@@ -251,6 +283,13 @@ async def wrap_precursor_as_individual(
                 } for el in diff_base_grating._nodes]
             )
             baseline_grating_id = new_baseline_grating.id
+
+    if output_layer is not None and output_layer in diff_base_grating.nodes:
+        # A starting grating or element list the user chose bends it; removing that would change their bend
+        return {
+            "error": f"The starting grating bends the output layer ({output_layer}). Turn Bend Output Layer "
+                     "on, or start from a grating that doesn't bend it."
+        }, 400
 
     # Build baseline genome from base grating
     baseline_genome = LoRAGenome.from_grating(diff_base_grating)
@@ -279,12 +318,12 @@ async def wrap_precursor_as_individual(
     ind_context = copy.deepcopy(getattr(precursor_node, "context", {}) or {})
     ind_context["model_id"] = model_id
     ind_context["precursor_artifact_id"] = precursor_node_id
+    ind_context["bend_output_layer"] = bend_output_layer
     # The baseline is referenced by baseline_grating_id; drop any copies inherited from the precursor
     for key in ("baseline_elements", "baseline_file_path", "baseline_grating"):
         ind_context.pop(key, None)
 
-    slug = generate_slug(2)
-    custom_name = data.get("name") or params.get("name") or f"{baseline_name} - Baseline ({slug})"
+    custom_name = data.get("name") or params.get("name") or generate_slug(2)
 
     individual_node = wrap_artifact_as_individual(
         individual_id=individual_id,
@@ -302,7 +341,8 @@ async def wrap_precursor_as_individual(
             # visible grating is never overwritten into a hidden baseline
             param_graph.add_element(new_baseline_grating, allow_duplicates=False)
             param_graph.link(model_element, new_baseline_grating, relation='binds_to')
-        param_graph.add_element(individual_node, allow_duplicates=False)
+        if param_graph.add_element(individual_node, allow_duplicates=False):
+            param_graph.update_element(individual_id, {"alias": individual_alias(0)})
         param_graph.link(model_element, individual_node, relation='binds_to')
         param_graph.link(precursor_node, individual_node, relation='precursor')
 
