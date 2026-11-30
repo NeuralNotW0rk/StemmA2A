@@ -158,6 +158,30 @@ class TestSubgraphTransfer(unittest.TestCase):
         target, _ = self._fork([LATENT])
         self.assertEqual(Path(target.G.nodes[LATENT]["file"]["path"]), self.target_root / "cache" / "la" / "latent.pt")
 
+    def test_room_is_unwrapped_and_nested_rooms_kept(self):
+        G = self.source.G
+        G.add_node("room_outer", id="room_outer", type="room", name="outer")
+        G.add_node("room_inner", id="room_inner", type="room", name="inner", room="room_outer")
+        G.nodes[MUT_GROUP]["room"] = "room_outer"
+        G.nodes[LATENT]["room"] = "room_inner"
+
+        target, _ = self._fork(["room_outer"], include_lineage=False)
+        G = target.G
+
+        # The forked room itself is not copied; its contents land in the main graph
+        self.assertNotIn("room_outer", G)
+        self.assertIn(MUT_GROUP, G)
+        self.assertIn(GEN1, G)
+        self.assertNotIn("room", G.nodes[MUT_GROUP])
+        self.assertNotIn("room", G.nodes["room_inner"])
+        # A room nested inside keeps its contents
+        self.assertEqual(G.nodes[LATENT]["room"], "room_inner")
+
+    def test_empty_room_is_rejected(self):
+        self.source.G.add_node("room_empty", id="room_empty", type="room", name="empty")
+        with self.assertRaises(ValueError):
+            collect_subgraph(self.source, ["room_empty"])
+
     def test_unknown_element_is_rejected(self):
         with self.assertRaises(ValueError):
             collect_subgraph(self.source, ["nope"])

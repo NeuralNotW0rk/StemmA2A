@@ -8,8 +8,6 @@ const COMMAND_TIPS: Record<string, string> = {
   Rename: "Gives this element a new display name. Its identity and its files don't change.",
   'Break Out':
     'Moves this element, or the selection it is part of, into a new room: a view of its own, which keeps the main graph tidy. Its edges to the rest of the graph stay attached to the room.',
-  'Fork to Project':
-    'Copies this element, or the selection it is part of, into a new project, together with the models and ancestors it depends on. This project is left as it is.',
   Remove:
     'Removes this element, or the selection it is part of, from the graph, after a confirmation. Files it used stay in the project until Clean Up Project Files clears them.',
   'Operations...':
@@ -46,6 +44,8 @@ const COMMAND_TIPS: Record<string, string> = {
   // Room
   'Enter Room': 'Opens this room in its own view. The breadcrumb in the toolbar leads back out.',
   'room:Rename': 'Gives this room a new name.',
+  'Fork to Project':
+    "Copies this room's contents into a new project, together with the models and ancestors they depend on, and switches to it. This project is left as it is.",
   Rejoin: 'Dissolves this room, returning everything inside it to the surrounding graph.',
 
   // Edge

@@ -929,10 +929,6 @@
               content: 'Break Out',
               select: () => onbreakout?.(targetNodeIds(ele))
             },
-            {
-              content: 'Fork to Project',
-              select: () => onforkProject?.(targetNodeIds(ele))
-            },
             ...elementCommands(ele)
           ]
 
@@ -947,6 +943,10 @@
             {
               content: 'Rename',
               select: () => openRenamePopper(ele)
+            },
+            {
+              content: 'Fork to Project',
+              select: () => onforkProject?.([ele.id()])
             },
             {
               content: 'Rejoin',

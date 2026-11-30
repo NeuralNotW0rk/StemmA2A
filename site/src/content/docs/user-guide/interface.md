@@ -124,11 +124,11 @@ view explains what it will do.
 | Individual | Score, Scatter, Operations… |
 | Group | Recombine, Update Group, Export Group, Operations… |
 | Source | Expand |
-| Room | Enter Room, Rename, Rejoin |
+| Room | Enter Room, Rename, Fork to Project, Rejoin |
 | Empty canvas | Tidy, Fit, Create Group |
 | Edge | Remove |
 
-All nodes except rooms also have **Rename**, **Break Out**, **Fork to Project** and **Remove**.
+All nodes except rooms also have **Rename**, **Break Out** and **Remove**.
 If the node you right-click is part of a multi-selection, the action applies to the whole selection.
 
 **Replicate** reopens the operation that created a node, with that node's settings already filled in.

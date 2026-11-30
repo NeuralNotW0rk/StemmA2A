@@ -145,8 +145,9 @@ artifact's inputs, if those are in the project.
   - **Rejoin** puts the nodes back into the surrounding view.
   - Anything you create while inside a room is placed in that room.
 - **Forks**
-  - **Fork to Project** copies the selection, plus the models and ancestors it depends on, into a new
-    project next to the current one. The app switches to the new project straight away. The **← Origin**
+  - Break the nodes out into a room, then choose **Fork to Project** on the room. This copies the
+    room's nodes, plus the models and ancestors they depend on, into a new project next to the
+    current one. The app switches to the new project straight away. The **← Origin**
     button returns you to the original project.
 
 <!-- screenshot needed: room-inside.png (Inside a room, with doorway nodes and breadcrumb) -->

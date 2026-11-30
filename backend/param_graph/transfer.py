@@ -93,12 +93,31 @@ def _dependencies(G: nx.DiGraph, node_id: str, include_lineage: bool) -> list[st
 
 
 def _contents(G: nx.DiGraph, node_id: str) -> list[str]:
-    """Nodes nested in a compound node: its children and, for groups and bundles, its members."""
+    """
+    Nodes nested in a compound node: its children, for groups and bundles its members, and for
+    rooms the nodes shown inside them.
+    """
     contents = [n for n, d in G.nodes(data=True) if d.get('parent') == node_id]
     member_ids = G.nodes[node_id].get('member_ids')
     if isinstance(member_ids, list):
         contents.extend(m for m in member_ids if isinstance(m, str))
+    if G.nodes[node_id].get('type') == 'room':
+        contents.extend(n for n, d in G.nodes(data=True) if d.get('room') == node_id and n != node_id)
     return contents
+
+
+def _unwrap_rooms(G: nx.DiGraph, element_ids: list[str]) -> list[str]:
+    """
+    Replaces each selected room with the nodes shown inside it, so a forked room's contents land in
+    the fork's main graph rather than inside a single box. Rooms nested in it stay rooms.
+    """
+    unwrapped: list[str] = []
+    for element_id in element_ids:
+        if G.nodes[element_id].get('type') == 'room':
+            unwrapped.extend(_contents(G, element_id))
+        else:
+            unwrapped.append(element_id)
+    return unwrapped
 
 
 def _ancestry(G: nx.DiGraph, individual_ids: list[str]) -> list[dict]:
@@ -158,7 +177,10 @@ def collect_subgraph(graph, element_ids: list[str], include_lineage: bool = True
     if missing:
         raise ValueError(f"Elements not found in the graph: {missing}")
 
-    selected = set(element_ids)
+    roots = _unwrap_rooms(G, element_ids)
+    if not roots:
+        raise ValueError(f"Nothing to copy: the selected rooms are empty: {element_ids}")
+    selected = set(roots)
     included: set[str] = set()
 
     def expand(frontier: list[str]) -> None:
@@ -168,8 +190,8 @@ def collect_subgraph(graph, element_ids: list[str], include_lineage: bool = True
             if node_id in included or not G.has_node(node_id):
                 continue
             included.add(node_id)
-            # Individuals always carry their exemplars; other compounds only when selected directly
-            if node_id in selected or G.nodes[node_id].get('type') == 'individual':
+            # Individuals and rooms always carry their contents; other compounds only when selected directly
+            if node_id in selected or G.nodes[node_id].get('type') in ('individual', 'room'):
                 queue.extend(_contents(G, node_id))
             queue.extend(_dependencies(G, node_id, include_lineage))
 
@@ -179,7 +201,7 @@ def collect_subgraph(graph, element_ids: list[str], include_lineage: bool = True
             if _is_generated_exemplar(G, n) and G.nodes[n]['parent'] not in included
         ]
 
-    expand(list(element_ids))
+    expand(roots)
     # Detached exemplars lose the individual their inputs were implied through, so follow them directly
     while include_lineage:
         extra = [
@@ -207,6 +229,9 @@ def collect_subgraph(graph, element_ids: list[str], include_lineage: bool = True
             attrs.pop('parent')
             attrs.pop('alias', None)
             attrs.pop('full_alias', None)
+        # Nodes from rooms that stay behind (or the unwrapped room itself) show in the fork's main graph
+        if attrs.get('room') and attrs['room'] not in included:
+            attrs.pop('room')
         if isinstance(attrs.get('member_ids'), list):
             attrs['member_ids'] = [m for m in attrs['member_ids'] if m in included]
         subgraph.nodes[node_id] = attrs

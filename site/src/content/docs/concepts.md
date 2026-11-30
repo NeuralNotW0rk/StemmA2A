@@ -39,9 +39,9 @@ are still linked to everything outside it. From outside, the room is a box label
 Inside, neighbours from outside show as faded *doorway* nodes.
 
 **Fork**
-**Fork to Project** copies the selected nodes, plus everything they depend on, into a new sibling
-project. The new project remembers where it came from, and the toolbar shows a **←** button to return
-to the original project.
+**Fork to Project**, on a room, copies what is inside it, plus everything those nodes depend on, into
+a new sibling project. The new project remembers where it came from, and the toolbar shows a **←**
+button to return to the original project.
 
 ### Models and modifications
 
