@@ -47,6 +47,7 @@ TYPE_NAMES = {
     "string": "text",
     "node": "node",
     "node-list": "nodes",
+    "directory": "folder",
 }
 # Keys the renderer understands; the last three only affect form controls, not the docs
 FIELD_KEYS = {

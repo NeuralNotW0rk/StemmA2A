@@ -156,6 +156,18 @@ fails the bake, since no checkpoint can reproduce it.
 
 ---
 
+## export_model
+
+Copies a model's folder out of the project, to a new folder inside a Destination you choose. The
+project keeps models under names made from their contents, so this is the way to get a baked model
+out for use elsewhere, for example to convert it for WebLLM. Only models stored as a folder (Hugging
+Face language models, imported or baked) can be exported. Export never
+overwrites: it stops if the folder already exists.
+
+<!-- fields: export_model -->
+
+---
+
 ## Audio processing
 
 Each of these takes a **Source Audio** node and produces new audio, linked to the source. Mono audio

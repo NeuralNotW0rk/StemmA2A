@@ -1,0 +1,33 @@
+{
+  "name": "export_model",
+  "description": "Copy a model's folder out of the project to a folder you choose",
+  "category": "export",
+  "execution": "queued",
+  "initiator_types": ["model"],
+  "context_overrides": {},
+  "form_config": [
+    {
+      "name": "model",
+      "type": "node",
+      "label": "Model",
+      "description": "The model to export. Models are stored inside the project under names made from their contents, so this copies one out to a folder you can find and use elsewhere. A baked model's folder is a complete checkpoint, including a stemma2a_bake.json that records what was baked into it.",
+      "filter": {
+        "type": "model"
+      },
+      "required": true
+    },
+    {
+      "name": "destination",
+      "type": "directory",
+      "label": "Destination",
+      "description": "The folder to export into. The model is copied into a new folder inside it.",
+      "required": true
+    },
+    {
+      "name": "folder_name",
+      "type": "text",
+      "label": "Folder Name",
+      "description": "The name of the new folder. Left empty, it's the model's name. Export stops if a folder with that name already exists, rather than overwriting it."
+    }
+  ]
+}

@@ -183,6 +183,26 @@ class TestBakedFolder(BakeTestCase):
         baked = self.load(out)
         self.assertEqual(baked.lm_head.weight.data_ptr(), baked.get_input_embeddings().weight.data_ptr())
 
+    def test_base_config_is_kept_in_its_own_format(self) -> None:
+        # Older-format keys that transformers 5 would rewrite (rope_theta into rope_parameters,
+        # torch_dtype into dtype); MLC LLM reads only these
+        config_path = self.model_dir / "config.json"
+        config = json.loads(config_path.read_text())
+        config.pop("rope_parameters", None)
+        config.pop("dtype", None)
+        config.update({"rope_theta": 10000.0, "torch_dtype": "float32"})
+        config_path.write_text(json.dumps(config))
+        grating = lora_grating(self.load(), r"(self_attn\.k_proj|lm_head)\.weight$", std=0.5, seed=11)
+
+        tied = self.tmp / "tied"
+        bake_model_folder(self.model_dir, [(grating, 1.0)], "drop", tied)
+        self.assertEqual(json.loads((tied / "config.json").read_text()), config)
+
+        untied = self.tmp / "untied"
+        bake_model_folder(self.model_dir, [(grating, 1.0)], "untie", untied)
+        self.assertEqual(json.loads((untied / "config.json").read_text()), {**config, "tie_word_embeddings": False})
+        self.assertFalse(self.load(untied).config.tie_word_embeddings)
+
 
 if __name__ == "__main__":
     unittest.main()

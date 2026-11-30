@@ -159,6 +159,9 @@ artifact's inputs, if those are in the project.
   are WAV, MP3 and OGG.
 - **A group:** right-click the group and choose **Export Group**, then pick a folder. The files are
   named from their automatic labels, for example `c1_f1.5.wav`.
+- **A model's files:** right-click a model and choose **Export Model**, then pick a Destination folder.
+  The project stores models under names made from their contents, so this is how to get a baked
+  model's folder out for use elsewhere. Only models stored as a folder can be exported this way.
 - **A model setup:** select a model and click **Share with Engine** in Element details. Every project
   can then import it from the **Shared Models** tab.
 

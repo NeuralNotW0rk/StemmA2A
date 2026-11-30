@@ -32,6 +32,7 @@ from .evolution.expression import express_individuals
 from .evolution.scatter import dispatch_scatter_operation
 from .evolution.recombine import dispatch_recombine_operation
 from .bake.bake import dispatch_bake_operation
+from .bake.export_model import dispatch_export_model_operation
 from .evolution.resolution import reject_legacy_baseline, resolve_exemplar_context
 from .grating.create_grating import dispatch_create_grating_operation
 
@@ -310,6 +311,13 @@ async def dispatch_operation(
                     graph_lock=graph_lock,
                     local_jobs=jobs_dict,
                     uid_generator=uid_gen,
+                )
+            elif operation_name == "export_model":
+                return await dispatch_export_model_operation(
+                    data=payload,
+                    param_graph=param_graph,
+                    graph_lock=graph_lock,
+                    local_jobs=jobs_dict,
                 )
             elif operation_name == "create_grating":
                 return await dispatch_create_grating_operation(

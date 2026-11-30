@@ -23,6 +23,7 @@ setting makes irrelevant is greyed out.
 | [recombine](#recombine) | evolution | bundle, group, individual |
 | [express](#express) | evolution | group, individual |
 | [bake](#bake) | export | grating, individual |
+| [export_model](#export_model) | export | model |
 | [gain](#gain) | dsp | audio |
 | [normalize](#normalize) | dsp | audio |
 | [slice](#slice) | dsp | audio |
@@ -553,6 +554,28 @@ Options:
 **Model Name** · text
 
 The name of the new model node. Left empty, it's the base model's name followed by the names of the sources baked into it, e.g. 'Qwen2.5-0.5B-Instruct (large-wasp)'. The baked model is identified by the contents of its folder, so baking the same sources again reuses it.
+
+---
+
+## export_model
+
+Copies a model's folder out of the project, to a new folder inside a Destination you choose. The
+project keeps models under names made from their contents, so this is the way to get a baked model
+out for use elsewhere, for example to convert it for WebLLM. Only models stored as a folder (Hugging
+Face language models, imported or baked) can be exported. Export never
+overwrites: it stops if the folder already exists.
+
+**Model** · node (model) · required
+
+The model to export. Models are stored inside the project under names made from their contents, so this copies one out to a folder you can find and use elsewhere. A baked model's folder is a complete checkpoint, including a stemma2a_bake.json that records what was baked into it.
+
+**Destination** · folder · required
+
+The folder to export into. The model is copied into a new folder inside it.
+
+**Folder Name** · text
+
+The name of the new folder. Left empty, it's the model's name. Export stops if a folder with that name already exists, rather than overwriting it.
 
 ---
 

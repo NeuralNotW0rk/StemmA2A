@@ -282,7 +282,7 @@
   // Operations surfaced directly on a node type's radial menu. Keep these to the
   // one primary action per type; everything else is reached via "Operations...".
   const PINNED_OPERATIONS: Record<string, string[]> = {
-    model: ['generate'],
+    model: ['generate', 'export_model'],
     grating: ['generate'],
     latent: ['generate'],
     individual: ['scatter'],
