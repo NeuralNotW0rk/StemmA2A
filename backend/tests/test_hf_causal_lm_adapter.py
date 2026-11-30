@@ -443,6 +443,48 @@ class TestGenerateThroughApp(unittest.TestCase):
         baked_text = self.run_operation({"operation": "generate", "model": node.id, **prompt})
         self.assertIsInstance(self.graph.get_element(baked_text["node_id"]), Text)
 
+    def test_export_model_copies_its_folder(self) -> None:
+        import time
+
+        model_id = self.import_model()
+        model = self.graph.get_element(model_id)
+        destination = self.tmp / "exports"
+        destination.mkdir()
+
+        # Right-clicking a model sends it as the initiator; the folder is named after the model
+        resp = self.client.post("/execute_operation", json={
+            "operation": "export_model", "initiator": model.to_dict(), "params": {"destination": str(destination)},
+        })
+        self.assertEqual(resp.status_code, 202, resp.get_json())
+        self.assertEqual(resp.get_json()["status"], "pending")
+        result = self.wait(resp.get_json()["job_id"])["result"]
+        exported = destination / "Tiny"
+        self.assertEqual(Path(result["export_path"]), exported)
+        self.assertEqual(XXH3_64().from_directory(exported), model.id)
+        self.assertEqual(sorted(p.name for p in destination.iterdir()), ["Tiny"])
+
+        # An existing folder is never overwritten
+        resp = self.client.post("/execute_operation", json={
+            "operation": "export_model", "params": {"model": model_id, "destination": str(destination)},
+        })
+        job_id = resp.get_json()["job_id"]
+        deadline = time.time() + 30
+        status: dict = {}
+        while time.time() < deadline:
+            status = self.client.get(f"/job_status/{job_id}").get_json()
+            if status.get("status") in ("completed", "failed"):
+                break
+            time.sleep(0.05)
+        self.assertEqual(status.get("status"), "failed")
+        self.assertIn("already exists", status["error"])
+        self.assertEqual(sorted(p.name for p in destination.iterdir()), ["Tiny"])
+
+        renamed = self.run_operation({
+            "operation": "export_model",
+            "params": {"model": model_id, "destination": str(destination), "folder_name": "copy: two?"},
+        })["result"]
+        self.assertEqual(Path(renamed["export_path"]).name, "copy_ two_")
+
     def test_lineage_without_output_layer_bakes_tied(self) -> None:
         from evolution.genome import LoRAGenome
 

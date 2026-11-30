@@ -82,6 +82,19 @@ def bake_model_folder(
     saved_dtype = config.get("torch_dtype") or config.get("dtype") or "float32"
     model.to(getattr(torch, saved_dtype))
     model.save_pretrained(output_dir, safe_serialization=True)
+
+    # save_pretrained rewrites the configs in the installed transformers' format (e.g. transformers 5
+    # moves rope_theta under rope_parameters), which tools that read the base model's format, such as
+    # MLC LLM, reject. A bake changes only weights, so the base model's configs are kept as they were,
+    # except that an untied output layer is recorded.
+    original_config = json.loads((checkpoint_dir / "config.json").read_text(encoding="utf-8"))
+    if report.untied:
+        original_config["tie_word_embeddings"] = False
+    (output_dir / "config.json").write_text(
+        json.dumps(original_config, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+    if (checkpoint_dir / "generation_config.json").is_file():
+        shutil.copyfile(checkpoint_dir / "generation_config.json", output_dir / "generation_config.json")
     return report
 
 
