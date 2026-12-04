@@ -18,6 +18,13 @@ export interface FormField {
   placeholder?: string;
   minItems?: number;
   itemLabel?: string;
+  // node-list only: a number set per item (e.g. a per-source gain), sent as {id, strength} items
+  itemStrength?: {
+    label: string;
+    description?: string;
+    defaultValue?: number;
+    step?: number;
+  };
   validation?: {
     required?: boolean;
     min?: number;
@@ -201,7 +208,7 @@ export function initializeFormData(
       }
     }
     if (formData[field.name] === undefined && field.type === 'node-list') {
-      const listItems: Array<{ id: number; node: any }> = []
+      const listItems: Array<{ id: number; node: any; strength?: number }> = []
       if (initiatorNode) {
         if (Array.isArray(initiatorNode.selectedNodes) && initiatorNode.selectedNodes.length > 0) {
           initiatorNode.selectedNodes.forEach((n: any, idx: number) => {
@@ -228,6 +235,12 @@ export function initializeFormData(
         } else if (!initiatorNode.source && !initiatorNode.target && (!field.filter || !field.filter.type || initiatorNode.type === field.filter.type)) {
           listItems.push({ id: 0, node: initiatorNode })
         }
+      }
+      if (field.itemStrength) {
+        const strength = field.itemStrength.defaultValue ?? 1.0
+        listItems.forEach((item) => {
+          item.strength = strength
+        })
       }
       formData[field.name] = listItems
     }

@@ -143,9 +143,39 @@ async def dispatch_operation(
                             if element:
                                 node_args[f"{field_name}_element"] = element
                                 source_elements.append(element)
+                    elif field.get("type") == "node-list":
+                        field_name = field.get("name")
+                        entries = validated_params.pop(field_name, None) or []
+                        min_items = field.get("minItems", 1 if field.get("required") else 0)
+                        if len(entries) < min_items:
+                            raise ValueError(f"'{field_name}' needs at least {min_items} nodes, got {len(entries)}.")
+                        item_strength = field.get("itemStrength")
+                        list_elements = []
+                        strengths = []
+                        for entry in entries:
+                            node_id = entry.get("id") if isinstance(entry, dict) else entry
+                            element = param_graph.get_element(node_id)
+                            if element is None:
+                                raise ValueError(f"Node '{node_id}' for '{field_name}' is not in the graph.")
+                            list_elements.append(element)
+                            source_elements.append(element)
+                            if item_strength:
+                                raw = entry.get("strength") if isinstance(entry, dict) else None
+                                if raw is None:
+                                    raw = item_strength.get("defaultValue", 1.0)
+                                try:
+                                    strength = float(raw)
+                                except (TypeError, ValueError):
+                                    strength = float("nan")
+                                if not math.isfinite(strength):
+                                    raise ValueError(f"Invalid strength '{raw}' for node '{node_id}' in '{field_name}'.")
+                                strengths.append(strength)
+                        node_args[f"{field_name}_elements"] = list_elements
+                        if item_strength:
+                            node_args[f"{field_name}_strengths"] = strengths
 
                 # Resolve and cache audio
-                for arg_name, element in list(node_args.items()):
+                def resolve_audio(element: Any) -> None:
                     if isinstance(element, Audio):
                         if cache_used_audio_fn:
                             cache_used_audio_fn(element.id)
@@ -153,7 +183,12 @@ async def dispatch_operation(
                             valid_path = resolve_audio_path_fn(element.id)
                             if valid_path and str(valid_path) != element.file.path:
                                 element.file = replace(element.file, path=str(valid_path))
-                                node_args[arg_name] = element
+
+                for arg_name, value in node_args.items():
+                    if arg_name.endswith("_strengths"):
+                        continue
+                    for element in (value if isinstance(value, list) else [value]):
+                        resolve_audio(element)
 
                 process_results = op.execute(
                     device=device,

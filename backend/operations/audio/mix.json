@@ -1,0 +1,65 @@
+{
+  "initiator_types": ["audio"],
+  "form_config": [
+    {
+      "name": "sources",
+      "type": "node-list",
+      "label": "Source Audio",
+      "description": "The audio to layer on top of each other. All of them start together and play at once, and the result is saved as a new audio node linked to each source, which are left unchanged. Mono audio comes out as stereo, and everything is resampled to 48 kHz.",
+      "filter": {
+        "type": "audio"
+      },
+      "itemStrength": {
+        "label": "Gain (dB)",
+        "description": "Turns this source up or down before it is mixed in, in decibels, like a fader on a mixing desk. 0 leaves it at its own level, -6 dB roughly halves it and +6 dB doubles it.",
+        "defaultValue": 0.0,
+        "step": 1.0
+      },
+      "required": true,
+      "minItems": 2
+    },
+    {
+      "name": "length",
+      "type": "select",
+      "label": "Length",
+      "description": "What to do when the sources differ in length.",
+      "defaultValue": "longest",
+      "options": [
+        {
+          "label": "Longest",
+          "value": "longest",
+          "description": "The mix runs as long as the longest source, and shorter ones fall silent when they end."
+        },
+        {
+          "label": "Shortest",
+          "value": "shortest",
+          "description": "The mix stops when the shortest source ends, cutting the others off there."
+        }
+      ]
+    },
+    {
+      "name": "level",
+      "type": "select",
+      "label": "Level",
+      "description": "How the sources are combined. Summed audio is louder than any one source and can clip when the file is saved.",
+      "defaultValue": "sum",
+      "options": [
+        {
+          "label": "Sum",
+          "value": "sum",
+          "description": "Adds the sources at their own levels, as a mixing desk with every fader at 0 dB would. Any peak past full scale is clipped flat when the file is saved, which sounds harsh."
+        },
+        {
+          "label": "Average",
+          "value": "average",
+          "description": "Divides the sum by the number of sources, so the mix never clips but each source is quieter than on its own."
+        },
+        {
+          "label": "Sum, Avoid Clipping",
+          "value": "sum_safe",
+          "description": "Adds the sources, then turns the whole mix down just enough to keep its peak at full scale. A mix that doesn't reach full scale is left as summed."
+        }
+      ]
+    }
+  ]
+}

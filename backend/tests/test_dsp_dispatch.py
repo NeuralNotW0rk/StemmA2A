@@ -97,6 +97,71 @@ class TestImmediateDspDispatch(unittest.TestCase):
         self.assertLessEqual(counts[1], counts[2])
         self.assertLess(counts[0], counts[2])
 
+    def _add_audio(self, node_id, tensor):
+        path = self.tmp / f"{node_id}.wav"
+        save_audio(tensor, path, SAMPLE_RATE, format="wav")
+        element = Audio(
+            id=node_id, name=node_id, context={},
+            file=Asset(path=str(path), uid=node_id, extension=".wav"),
+            sample_rate=SAMPLE_RATE, duration=tensor.shape[-1] / SAMPLE_RATE,
+        )
+        self.pg.add_element(element)
+        return element
+
+    def _dispatch_mix(self, source_ids, **params):
+        payload = {"operation": "mix", "params": {"sources": source_ids, **params}}
+        return asyncio.run(dispatch_operation(
+            payload, self.pg, engine_provider=None, graph_lock=threading.Lock(),
+            sample_rate=SAMPLE_RATE, data_cache_root=self.tmp / "cache",
+        ))
+
+    def test_mix_links_every_source(self):
+        short = self._add_audio("short_audio", torch.full((2, SAMPLE_RATE), 0.25))
+
+        response, status = self._dispatch_mix([self.source.id, short.id])
+
+        self.assertEqual(status, 200, response)
+        artifact_id = response["node_id"]
+        self.assertAlmostEqual(response["artifact"]["duration"], 2.0)
+        self.assertEqual(response["artifact"]["context"]["source_ids"], [self.source.id, short.id])
+        self.assertTrue(self.pg.G.has_edge(self.source.id, artifact_id))
+        self.assertTrue(self.pg.G.has_edge(short.id, artifact_id))
+
+    def test_mix_applies_per_source_gain(self):
+        from utils.audio import load_audio
+
+        a = self._add_audio("a_audio", torch.full((2, SAMPLE_RATE), 0.25))
+        b = self._add_audio("b_audio", torch.full((2, SAMPLE_RATE), 0.25))
+
+        response, status = self._dispatch_mix([{"id": a.id, "strength": -6.0206}, {"id": b.id}])
+
+        self.assertEqual(status, 200, response)
+        self.assertEqual(response["artifact"]["context"]["params"]["gains_db"], [-6.0206, 0.0])
+        mixed = load_audio("cpu", self.pg.get_element(response["node_id"]).file.path, SAMPLE_RATE)
+        self.assertAlmostEqual(mixed.mean().item(), 0.375, places=3)
+
+        _, status = self._dispatch_mix([{"id": a.id, "strength": "loud"}, {"id": b.id}])
+        self.assertEqual(status, 400)
+
+    def test_mix_rejects_too_few_or_unknown_sources(self):
+        _, status = self._dispatch_mix([self.source.id])
+        self.assertEqual(status, 400)
+        _, status = self._dispatch_mix([self.source.id, "missing_audio"])
+        self.assertEqual(status, 400)
+
+    def test_mix_length_and_level_modes(self):
+        from operations.audio.mix import mix_tensors
+
+        a = torch.full((2, 4), 0.75)
+        b = torch.full((2, 2), 0.5)
+        self.assertEqual(mix_tensors([a, b], "longest", "sum").shape[-1], 4)
+        self.assertEqual(mix_tensors([a, b], "shortest", "sum").shape[-1], 2)
+        self.assertTrue(torch.allclose(mix_tensors([a, b], "longest", "sum")[:, 2:], a[:, 2:]))
+        self.assertTrue(torch.allclose(mix_tensors([a, b], "shortest", "average"), torch.full((2, 2), 0.625)))
+        self.assertAlmostEqual(mix_tensors([a, b], "longest", "sum_safe").abs().max().item(), 1.0)
+        quiet = torch.full((2, 2), 0.1)
+        self.assertTrue(torch.allclose(mix_tensors([quiet, quiet], "longest", "sum_safe"), torch.full((2, 2), 0.2)))
+
     def test_remainder_slice_is_kept(self):
         response, status = self._dispatch("slice", chunk_duration=0.75, overlap=0.0)
 

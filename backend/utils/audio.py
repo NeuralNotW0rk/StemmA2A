@@ -26,7 +26,15 @@ def load_audio(device, audio_path: Union[str, Path], sample_rate: int):
     return audio
 
 
-def save_audio_to_buffer(tensor: torch.Tensor, sample_rate: int, format: str = "wav") -> io.BytesIO:
+# Audio is written as 32-bit float so that saving between operations is lossless:
+# no clipping above full scale and no 16-bit quantization. soundfile's WAV default
+# is PCM_16, so the subtype must be passed explicitly.
+DEFAULT_SUBTYPE = "FLOAT"
+
+
+def save_audio_to_buffer(
+    tensor: torch.Tensor, sample_rate: int, format: str = "wav", subtype: str = DEFAULT_SUBTYPE
+) -> io.BytesIO:
     """Saves a torch tensor [channels, time] to a BytesIO buffer using soundfile."""
     buffer = io.BytesIO()
     # Move to CPU, detach, and convert to numpy
@@ -34,12 +42,18 @@ def save_audio_to_buffer(tensor: torch.Tensor, sample_rate: int, format: str = "
     # Soundfile expects shape [time, channels]
     if data.ndim == 2:
         data = data.T
-    sf.write(buffer, data, sample_rate, format=format.upper())
+    sf.write(buffer, data, sample_rate, format=format.upper(), subtype=subtype)
     buffer.seek(0)
     return buffer
 
 
-def save_audio(tensor: torch.Tensor, filepath: Union[str, Path], sample_rate: int, format: str = "wav") -> None:
+def save_audio(
+    tensor: torch.Tensor,
+    filepath: Union[str, Path],
+    sample_rate: int,
+    format: str = "wav",
+    subtype: str = DEFAULT_SUBTYPE,
+) -> None:
     """Saves a torch tensor [channels, time] directly to a file path using soundfile."""
     # Move to CPU, detach, and convert to numpy
     data = tensor.detach().cpu().numpy()
@@ -47,5 +61,5 @@ def save_audio(tensor: torch.Tensor, filepath: Union[str, Path], sample_rate: in
     if data.ndim == 2:
         data = data.T
     with open(filepath, 'wb') as f:
-        sf.write(f, data, sample_rate, format=format.upper())
+        sf.write(f, data, sample_rate, format=format.upper(), subtype=subtype)
 

@@ -182,6 +182,14 @@ sample pushed past full scale is clipped.
 
 <!-- fields: normalize -->
 
+### mix
+
+Layers several audio nodes into one, all starting together. Start it from a group of audio to mix
+the whole group, or from one audio node and add the rest in the form. The mix is linked to every
+source.
+
+<!-- fields: mix -->
+
 ### slice
 
 <!-- fields: slice -->

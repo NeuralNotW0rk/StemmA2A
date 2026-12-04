@@ -53,8 +53,9 @@ TYPE_NAMES = {
 FIELD_KEYS = {
     "name", "label", "description", "type", "defaultValue", "required", "filter", "minItems",
     "min", "max", "options", "show_if", "disable_if", "conditionalProps", "conditionalDefaults",
-    "readonly", "placeholder", "step", "allowSequence", "randomizable",
+    "readonly", "placeholder", "step", "allowSequence", "randomizable", "itemStrength",
 }
+ITEM_STRENGTH_KEYS = {"label", "description", "defaultValue", "step"}
 CONDITIONAL_PROP_KEYS = {"show_if", "description", "label", "placeholder"}
 # Conditions on model properties rather than on other fields
 CONTEXT_PHRASES = {
@@ -213,6 +214,21 @@ def render_field(field: dict, form: dict[str, dict]) -> str:
     if field.get("description"):
         lines.append(field["description"])
     block = ["  \n".join(lines[:2]) if availability else lines[0], *lines[(2 if availability else 1):]]
+
+    item_strength = field.get("itemStrength")
+    if item_strength:
+        unknown = set(item_strength) - ITEM_STRENGTH_KEYS
+        if unknown:
+            raise ReferenceError(f"itemStrength of {field['name']} has keys the docs don't render: {sorted(unknown)}")
+        if not item_strength.get("label"):
+            raise ReferenceError(f"itemStrength of {field['name']} has no label")
+        text = f"Each node has its own **{item_strength['label']}**"
+        if "defaultValue" in item_strength:
+            text += f", default `{item_strength['defaultValue']}`"
+        text += "."
+        if item_strength.get("description"):
+            text += f" {item_strength['description']}"
+        block.append(text)
 
     bullets = []
     for prop in field.get("conditionalProps") or []:

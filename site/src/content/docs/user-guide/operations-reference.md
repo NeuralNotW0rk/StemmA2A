@@ -26,6 +26,7 @@ setting makes irrelevant is greyed out.
 | [export_model](#export_model) | export | model |
 | [gain](#gain) | dsp | audio |
 | [normalize](#normalize) | dsp | audio |
+| [mix](#mix) | dsp | audio |
 | [slice](#slice) | dsp | audio |
 | [librosa_onset_slice](#librosa_onset_slice) | dsp | audio |
 | [create_grating](#model-bending-bend) | grating | model |
@@ -46,7 +47,7 @@ Describe the sound you want. Concrete terms (instruments, genre, tempo, mood, re
 
 - *When Initial Latent is attached:* Steers how the inverted sound is regenerated. Reusing the prompt from the inversion keeps the result close to the source; a different prompt pulls it toward the new description, more strongly as CFG Scale rises above 1.
 
-**Negative Prompt** · text · default `low fidelity`  
+**Negative Prompt** · text · default ``  
 *Shown only when the model is a K-diffusion model. Greyed out when CFG Scale is 1.*
 
 What the result should avoid. Guidance pushes away from this description instead of from an empty prompt, so it only has an effect when CFG Scale is above 1. Short quality terms such as 'low fidelity, distorted' are typical.
@@ -604,6 +605,37 @@ The audio to process. The result is saved as a new audio node linked to this one
 **Target Peak** · number · default 1 · required
 
 The level the loudest sample is scaled to, as a fraction of full scale: 1.0 is the maximum, 0.5 is about -6 dB and 0.89 about -1 dB. Both channels are scaled together, so their balance is kept. This matches peaks, not perceived loudness, so a clip with sharp transients can still sound quieter. Above 1.0 the peaks clip.
+
+### mix
+
+Layers several audio nodes into one, all starting together. Start it from a group of audio to mix
+the whole group, or from one audio node and add the rest in the form. The mix is linked to every
+source.
+
+**Source Audio** · nodes (audio) · required
+
+The audio to layer on top of each other. All of them start together and play at once, and the result is saved as a new audio node linked to each source, which are left unchanged. Mono audio comes out as stereo, and everything is resampled to 48 kHz.
+
+Each node has its own **Gain (dB)**, default `0.0`. Turns this source up or down before it is mixed in, in decibels, like a fader on a mixing desk. 0 leaves it at its own level, -6 dB roughly halves it and +6 dB doubles it.
+
+**Length** · choice · default Longest
+
+What to do when the sources differ in length.
+
+Options:
+
+- **Longest** (default): The mix runs as long as the longest source, and shorter ones fall silent when they end.
+- **Shortest**: The mix stops when the shortest source ends, cutting the others off there.
+
+**Level** · choice · default Sum
+
+How the sources are combined. Summed audio is louder than any one source and can clip when the file is saved.
+
+Options:
+
+- **Sum** (default): Adds the sources at their own levels, as a mixing desk with every fader at 0 dB would. Any peak past full scale is clipped flat when the file is saved, which sounds harsh.
+- **Average**: Divides the sum by the number of sources, so the mix never clips but each source is quieter than on its own.
+- **Sum, Avoid Clipping**: Adds the sources, then turns the whole mix down just enough to keep its peak at full scale. A mix that doesn't reach full scale is left as summed.
 
 ### slice
 

@@ -160,13 +160,21 @@
         if (field.type === 'node' && typeof value === 'object' && value && 'id' in value) {
           payload[fieldName] = value.id
         } else if (field.type === 'node-list' && Array.isArray(value)) {
-          payload[fieldName] = value
-            .map((item: NodeListItem) =>
-              typeof item.node === 'object' && item.node && 'id' in item.node
-                ? item.node.id
-                : item.node
-            )
-            .filter(Boolean)
+          const withIds = value
+            .map((item: NodeListItem) => ({
+              id:
+                typeof item.node === 'object' && item.node && 'id' in item.node
+                  ? item.node.id
+                  : item.node,
+              strength: item.strength
+            }))
+            .filter((item) => Boolean(item.id))
+          payload[fieldName] = field.itemStrength
+            ? withIds.map((item) => ({
+                id: item.id,
+                strength: Number(item.strength ?? field.itemStrength?.defaultValue ?? 1.0)
+              }))
+            : withIds.map((item) => item.id)
         } else {
           payload[fieldName] = value
         }
@@ -541,6 +549,12 @@
           bind:items={formData[field.name] as NodeListItem[]}
           idPrefix={field.name}
           minItems={field.minItems || 0}
+          showStrengths={!!field.itemStrength}
+          strengthLabel={field.itemStrength?.label}
+          strengthTip={field.itemStrength?.description}
+          strengthStep={field.itemStrength?.step}
+          defaultStrength={field.itemStrength?.defaultValue}
+          allowStrengthSequence={false}
         />
       {:else}
         <label for={field.name}>{field.label}</label>

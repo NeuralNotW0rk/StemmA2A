@@ -1,6 +1,6 @@
 # backend/utils/pydantic.py
 from pydantic import create_model, BaseModel
-from typing import List, Dict, Any, Type, Optional
+from typing import List, Dict, Any, Type, Optional, Union
 
 
 def create_dynamic_model(config: List[Dict[str, Any]]) -> Type[BaseModel]:
@@ -15,6 +15,8 @@ def create_dynamic_model(config: List[Dict[str, Any]]) -> Type[BaseModel]:
         "select": str,
         "file": str,  # Assuming file path is passed as string
         "node": Optional[str],
+        # Bare node ids, or {"id", "strength"} items for a list with a per-item strength (itemStrength)
+        "node-list": List[Union[str, Dict[str, Any]]],
     }
 
     for item in config:

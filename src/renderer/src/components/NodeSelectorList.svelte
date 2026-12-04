@@ -16,6 +16,9 @@
     showStrengths = false,
     strengthStep = 0.1,
     defaultStrength = 1.0,
+    strengthLabel = 'Strength',
+    strengthTip = 'Negative values invert the effect, values above 1 exaggerate it',
+    allowStrengthSequence = true,
     onAdd,
     itemExtra
   }: {
@@ -28,6 +31,10 @@
     showStrengths?: boolean
     strengthStep?: number
     defaultStrength?: number
+    strengthLabel?: string
+    strengthTip?: string
+    // Off where the form can't sweep a sequence of strengths
+    allowStrengthSequence?: boolean
     onAdd?: () => void
     itemExtra?: Snippet<[NodeListItem, number]>
   } = $props()
@@ -173,7 +180,7 @@
         </div>
         {#if showStrengths && items[index].node}
           <div class="strength-control">
-            <span class="strength-label">Strength</span>
+            <span class="strength-label">{strengthLabel}</span>
             {#if items[index].strengthBatch}
               <input
                 type="text"
@@ -187,19 +194,21 @@
                 type="number"
                 step={strengthStep}
                 bind:value={items[index].strength}
-                data-tip="Negative values invert the effect, values above 1 exaggerate it"
-                aria-label="Negative values invert the effect, values above 1 exaggerate it"
+                data-tip={strengthTip}
+                aria-label={strengthTip}
               />
             {/if}
-            <button
-              type="button"
-              class="batch-toggle"
-              onclick={() => toggleStrengthBatch(items[index])}
-              data-tip="Toggle sequence mode"
-              aria-label="Toggle sequence mode"
-            >
-              {items[index].strengthBatch ? '−' : '+'}
-            </button>
+            {#if allowStrengthSequence}
+              <button
+                type="button"
+                class="batch-toggle"
+                onclick={() => toggleStrengthBatch(items[index])}
+                data-tip="Toggle sequence mode"
+                aria-label="Toggle sequence mode"
+              >
+                {items[index].strengthBatch ? '−' : '+'}
+              </button>
+            {/if}
           </div>
           {#if items[index].strengthBatch}
             {@const sequenceError = numericSequenceError(String(items[index].strength ?? ''))}
