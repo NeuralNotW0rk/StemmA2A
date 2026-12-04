@@ -3,7 +3,7 @@ Moves a subset of one project's graph, with the files it owns, into another grap
 
 collect_subgraph() snapshots a selection plus everything it depends on from a source graph;
 write_subgraph() copies that snapshot's project-internal files into a target graph's root and
-adds its nodes and edges there. Breakout (fork a selection into a new project) is the first
+adds its nodes and edges there. Fork to Project (copy a selection into a new project) is the first
 user; importing or pasting between projects only needs a different target.
 """
 import copy

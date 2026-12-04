@@ -134,6 +134,8 @@ class TestExemplarGeneration(unittest.TestCase):
             # Crossover cannot cut these 1-layer genomes, so each child copies a parent; noise on every
             # layer, with no toggles to freeze it, keeps two copies of one parent from being identical
             "mutation_rate": 1.0,
+            # On by default, which would queue an exemplar job per offspring
+            "generate_exemplars": False,
         })
         self.assertEqual(resp.status_code, 202)
         job_id = resp.get_json()["job_id"]
@@ -200,7 +202,9 @@ class TestExemplarGeneration(unittest.TestCase):
             "parents": [parent_ind.id],
             "offspring_size": 2,
             "noise_scale": 0.05,
-            "mutation_rate": 1.0
+            "mutation_rate": 1.0,
+            # On by default, which would queue an exemplar job per offspring
+            "generate_exemplars": False,
         })
         self.assertEqual(resp.status_code, 202)
         job_id = resp.get_json()["job_id"]

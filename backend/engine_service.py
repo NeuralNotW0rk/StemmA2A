@@ -47,9 +47,11 @@ if is_container:
     if not data_path_str:
         raise ValueError("CONTAINER_DATA_PATH must be set when running in a container.")
 else:
+    # Same default as app.py and the model store, so a local engine service and the app share one cache
     data_path_str = os.environ.get("LOCAL_DATA_PATH")
     if not data_path_str:
-        raise ValueError("LOCAL_DATA_PATH must be set when running locally.")
+        print("Warning: LOCAL_DATA_PATH not set. Defaulting to ~/.stemma2a_data")
+        data_path_str = "~/.stemma2a_data"
 
 data_cache_root = Path(data_path_str).expanduser()
 data_cache_root.mkdir(parents=True, exist_ok=True)

@@ -21,6 +21,7 @@ from param_graph.elements.models.stylegan_element import StyleGANModel
 from utils.uid import XXH3_64, UIDMismatchError
 from utils.filesystem import get_path_size
 from .stylegan_pti import load_target_image, pivotal_tuning_inversion
+from ..cancellation import raise_if_cancelled
 from ..results import ArtifactLink, OperationResult
 
 # ==============================================================================
@@ -1028,6 +1029,8 @@ class StyleGANAdapter(ModelAdapter):
         target = load_target_image(source_image.file.path, size, self.device)
 
         def progress(phase, step, total, loss):
+            # Called after every optimisation step, so a cancelled job stops at its next step
+            raise_if_cancelled()
             if step == total or step % 50 == 0:
                 print(f"PTI {phase}: step {step}/{total}, loss {loss:.4f}")
 

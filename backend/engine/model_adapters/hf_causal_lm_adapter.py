@@ -5,9 +5,17 @@ from typing import TYPE_CHECKING, Any
 
 import torch
 from coolname import generate_slug
-from transformers import AutoModelForCausalLM, AutoTokenizer, PreTrainedModel, PreTrainedTokenizerBase
+from transformers import (
+    AutoModelForCausalLM,
+    AutoTokenizer,
+    PreTrainedModel,
+    PreTrainedTokenizerBase,
+    StoppingCriteria,
+    StoppingCriteriaList,
+)
 
 from .base_adapter import ModelAdapter, operation
+from ..cancellation import raise_if_cancelled
 from param_graph.elements.base_elements import Asset, GraphElement
 from param_graph.elements.artifacts.text_element import Text
 from param_graph.elements.models.hf_causal_lm_element import HFCausalLMModel
@@ -96,6 +104,14 @@ def bake_model_folder(
     if (checkpoint_dir / "generation_config.json").is_file():
         shutil.copyfile(checkpoint_dir / "generation_config.json", output_dir / "generation_config.json")
     return report
+
+
+class _StopWhenCancelled(StoppingCriteria):
+    """Checked after every generated token, so a cancelled job stops at its next token."""
+
+    def __call__(self, input_ids: torch.LongTensor, scores: torch.FloatTensor, **kwargs: Any) -> torch.BoolTensor:
+        raise_if_cancelled()
+        return torch.zeros(input_ids.shape[0], dtype=torch.bool, device=input_ids.device)
 
 
 def download_from_hub(repo_id: str) -> Path:
@@ -255,6 +271,7 @@ class HFCausalLMAdapter(ModelAdapter):
             "max_new_tokens": max_new_tokens,
             "repetition_penalty": float(kwargs.get("repetition_penalty", 1.0)),
             "pad_token_id": self.tokenizer.pad_token_id if self.tokenizer.pad_token_id is not None else self.tokenizer.eos_token_id,
+            "stopping_criteria": StoppingCriteriaList([_StopWhenCancelled()]),
         }
         if temperature > 0.0:
             generation_args.update(

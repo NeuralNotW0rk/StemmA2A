@@ -473,7 +473,7 @@ async def dispatch_scatter_operation(
         or params.get("offspring_size")
         or data.get("population_size")
         or params.get("population_size")
-        or 5
+        or 10
     )
     noise_scale = float(
         data.get("noise_scale")
@@ -519,7 +519,7 @@ async def dispatch_scatter_operation(
             else (
                 data.get("auto_generate_exemplars")
                 if data.get("auto_generate_exemplars") is not None
-                else params.get("auto_generate_exemplars", False)
+                else params.get("auto_generate_exemplars", True)
             )
         )
     )
@@ -592,12 +592,12 @@ class ScatterOperation(Operation):
         scatter_evolution_task(
             parent_job_id=job_id,
             parent_ids=kwargs.get("parent_ids", []),
-            offspring_size=kwargs.get("offspring_size", 5),
+            offspring_size=kwargs.get("offspring_size", 10),
             noise_scale=kwargs.get("noise_scale", 0.1),
             mutation_rate=kwargs.get("mutation_rate"),
             mutated_percent=kwargs.get("mutated_percent"),
             generation_context=kwargs.get("generation_context", {}),
-            generate_exemplars=kwargs.get("generate_exemplars", False),
+            generate_exemplars=kwargs.get("generate_exemplars", True),
             param_graph=kwargs.get("param_graph"),
             graph_lock=kwargs.get("graph_lock"),
             engine_provider=kwargs.get("engine_provider"),

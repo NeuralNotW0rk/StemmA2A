@@ -17,6 +17,7 @@ from tqdm import tqdm
 from k_diffusion.sampling import get_sigmas_karras
 
 from .base_adapter import ModelAdapter, operation
+from ..cancellation import raise_if_cancelled
 from param_graph.elements.base_elements import Asset, GraphElement
 from param_graph.elements.artifacts.audio_element import Audio
 from param_graph.elements.artifacts.latent_element import Latent
@@ -568,6 +569,8 @@ class StableAudioAdapter(ModelAdapter):
             "scale_phi": kwargs.get("cfg_rescale", 0.0),
             "cfg_norm_threshold": kwargs.get("cfg_norm_threshold", 0.0),
             "duration_padding_sec": kwargs.get("duration_padding_sec", 6.0),
+            # Runs after every sampler step, so a cancelled job stops at its next step
+            "callback": lambda _step: raise_if_cancelled(),
         }
 
         if init_latent_tensor is not None:
@@ -1015,6 +1018,7 @@ class StableAudioAdapter(ModelAdapter):
 
             # Euler ODE Inversion Step Loop with Heun Correction
             for i in tqdm(range(stop_step), desc="Heun ODE Inversion"):
+                raise_if_cancelled()
                 sigma_curr = sigmas[i]
                 sigma_next = sigmas[i + 1]
                 d_sigma = sigma_next - sigma_curr

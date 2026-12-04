@@ -1,5 +1,6 @@
 import asyncio
 import socket
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -154,6 +155,60 @@ class TestEngineEndpoint(EngineSwitchTestBase):
             res = self.client.get("/engine?check=1").get_json()
         self.assertEqual(res["connection"], {"reachable": True, "device": "cuda"})
         probe.assert_awaited_once_with("http://gpu:5001")
+
+
+class TestProjectSwitchWithUnfinishedJobs(EngineSwitchTestBase):
+    """Engines are reused across projects, so opening another one mustn't strand a running job's output."""
+
+    def setUp(self):
+        super().setUp()
+        for name in ("engine_provider", "execution_url", "param_graph", "view_room"):
+            self.addCleanup(setattr, app_module, name, getattr(app_module, name))
+        self.addCleanup(app_module.active_jobs.clear)
+        self.addCleanup(app_module.local_jobs.clear)
+        app_module.active_jobs.clear()
+        app_module.local_jobs.clear()
+        app_module.execution_url = None
+        app_module.engine_provider = None
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.first = Path(tmp.name) / "first"
+        self.second = Path(tmp.name) / "second"
+        self.second.mkdir()
+        self.client = app.test_client()
+        res = self.client.post("/create_project", json={"project_path": str(self.first)})
+        self.assertEqual(res.status_code, 200)
+
+    def test_opening_another_project_is_refused_while_jobs_run(self):
+        app_module.active_jobs["engine-job"] = {}
+        app_module.local_jobs["host-job"] = {"status": "running"}
+
+        res = self.client.post("/load_project", json={"project_path": str(self.second)})
+        self.assertEqual(res.status_code, 409)
+        self.assertEqual(res.get_json()["unfinished_jobs"], 2)
+        self.assertEqual(Path(app_module.param_graph.root), self.first)
+        self.assertEqual(app_module.engine_provider.get_engine().data_root, self.first)
+
+    def test_creating_a_project_is_refused_while_jobs_run(self):
+        app_module.active_jobs["engine-job"] = {}
+        third = self.second.parent / "third"
+
+        res = self.client.post("/create_project", json={"project_path": str(third)})
+        self.assertEqual(res.status_code, 409)
+        self.assertFalse(third.exists())
+        self.assertEqual(Path(app_module.param_graph.root), self.first)
+
+    def test_reopening_the_current_project_is_allowed(self):
+        app_module.active_jobs["engine-job"] = {}
+        res = self.client.post("/load_project", json={"project_path": str(self.first)})
+        self.assertEqual(res.status_code, 200)
+
+    def test_finished_jobs_dont_block(self):
+        app_module.local_jobs["done-job"] = {"status": "completed"}
+        res = self.client.post("/load_project", json={"project_path": str(self.second)})
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(app_module.engine_provider.get_engine().data_root, self.second)
 
 
 class TestCheckEngineService(unittest.TestCase):

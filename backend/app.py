@@ -293,6 +293,24 @@ def set_engine():
 #  Project Management
 # --------------------
 
+def _project_switch_conflict(project_path: Path):
+    """
+    A 409 response if opening project_path would strand unfinished jobs, else None. Engines are reused across
+    projects, so a job still running would write its output under the new project and its result would land
+    in the new project's graph. Reopening the current project is always allowed.
+    """
+    if param_graph is None or Path(param_graph.root).resolve() == project_path.resolve():
+        return None
+    unfinished = _unfinished_job_ids()
+    if not unfinished:
+        return None
+    return jsonify({
+        "error": f"{len(unfinished)} job(s) are still running in this project. "
+                 f"Wait for them to finish, or stop the generation jobs, before opening another project.",
+        "unfinished_jobs": len(unfinished),
+    }), 409
+
+
 def initialize_engine(project_path: str):
     """Initializes the engine provider on the first project load, and retargets its engines on later ones."""
     global engine_provider, execution_url
@@ -327,6 +345,9 @@ def load_project():
             return jsonify({"error": f"Project path '{project_path_str}' does not exist or is not a directory."}), 404
 
         with graph_lock:
+            conflict = _project_switch_conflict(project_path)
+            if conflict:
+                return conflict
             run_project_migrations(project_path)
             param_graph = ParameterGraph(str(project_path))
             view_room = None
@@ -376,11 +397,13 @@ def create_project():
             return jsonify({"error": "project_path is required"}), 400
         
         project_path = Path(project_path_str)
-        project_path.mkdir(parents=True, exist_ok=True)
-
         final_project_name = project_name or project_path.name
 
         with graph_lock:
+            conflict = _project_switch_conflict(project_path)
+            if conflict:
+                return conflict
+            project_path.mkdir(parents=True, exist_ok=True)
             param_graph = ParameterGraph(str(project_path))
             param_graph.project_name = final_project_name
             view_room = None

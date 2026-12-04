@@ -24,6 +24,20 @@ async function fetchWithAuth(url: string, options: RequestInit = {}): Promise<Re
   return fetch(url, { ...options, headers })
 }
 
+// The "error" field of a backend JSON error body, or null if the body has none
+function backendErrorMessage(body: string): string | null {
+  try {
+    const parsed: unknown = JSON.parse(body)
+    if (parsed && typeof parsed === 'object' && 'error' in parsed) {
+      const { error } = parsed as { error: unknown }
+      return typeof error === 'string' && error ? error : null
+    }
+  } catch {
+    // Not JSON, e.g. an HTML error page from a proxy
+  }
+  return null
+}
+
 let pythonBackend: ChildProcess | null = null
 const store = new Store()
 
@@ -761,7 +775,10 @@ app.whenReady().then(async (): Promise<void> => {
       if (!loadResponse.ok) {
         const errorText = await loadResponse.text()
         console.error(`Main Process: /load_project error data: ${errorText}`)
-        throw new Error(`Failed to load project. Status code: ${loadResponse.status}`)
+        throw new Error(
+          backendErrorMessage(errorText) ??
+            `Failed to load project. Status code: ${loadResponse.status}`
+        )
       }
       return await loadResponse.json()
     }
@@ -805,7 +822,10 @@ app.whenReady().then(async (): Promise<void> => {
       if (!createResponse.ok) {
         const errorText = await createResponse.text()
         console.error(`Main Process: /create_project error data: ${errorText}`)
-        throw new Error(`Failed to create project. Status code: ${createResponse.status}`)
+        throw new Error(
+          backendErrorMessage(errorText) ??
+            `Failed to create project. Status code: ${createResponse.status}`
+        )
       }
     }
   )

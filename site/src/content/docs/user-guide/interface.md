@@ -184,8 +184,13 @@ The Jobs panel lists running jobs first, then pending jobs, then finished jobs w
 
 Use **Cancel All** and **Clear Completed** in the panel header to manage several jobs at once.
 
-> **Stop** discards the job's result, but the work already started finishes in the background.
-> Jobs queued behind it start once it's done.
+> **Stop** discards the job's result. Generation stops at its next step. Other jobs, such as scatter,
+> recombine and some inversions, finish in the background first. Jobs queued behind a stopped job
+> start once it has stopped.
+
+You can't open or create another project while jobs are running. Wait for them to finish, or stop
+the generation jobs, then try again.
+
 The graph refreshes automatically when a job succeeds.
 
 ![Jobs panel with running, finished, and failed jobs](../../../assets/screenshots/jobs-panel.png)

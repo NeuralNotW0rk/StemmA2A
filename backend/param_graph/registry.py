@@ -8,7 +8,6 @@ _DATACLASS_REGISTRY: Dict[str, Type[Any]] = {}
 def register(key: str):
     """A decorator to register a dataclass with a given key."""
     def decorator(cls: Type[Any]):
-        print(f"DEBUG: Registering '{cls.__name__}' with key '{key}'")
         if key in _DATACLASS_REGISTRY:
             # This can help catch copy/paste errors during development
             raise ValueError(f"Key '{key}' is already registered.")

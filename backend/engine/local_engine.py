@@ -16,6 +16,7 @@ from dataclasses import replace
 import torchaudio
 
 from param_graph.elements.base_elements import GraphElement
+from .cancellation import JobCancelled, raise_if_cancelled, set_cancel_check
 from .engine import Engine
 from .model_cache import ModelCache
 from .model_store import ModelStore, data_root_from_env
@@ -44,7 +45,7 @@ class LocalEngine(Engine):
         # Held while checking and changing a job's status, so a cancel can't race the worker's transitions
         self.job_status_lock = threading.Lock()
         self.is_sleeping = False
-        self.idle_timeout = int(os.environ.get("ENGINE_IDLE_TIMEOUT", 6000))  # 30 minutes default
+        self.idle_timeout = int(os.environ.get("ENGINE_IDLE_TIMEOUT", 6000))  # Seconds idle before cached models are freed (100 minutes by default)
         self.worker_thread = threading.Thread(target=self._worker, daemon=True)
         self.worker_thread.start()
 
@@ -200,6 +201,8 @@ class LocalEngine(Engine):
         if model_element.id not in self.model_cache.cache:
             self._report_stage("Loading weights...")
         adapter = self.model_cache.get(model_element, self._get_adapter_class(model_element.adapter))
+        # Loading can take a while; a job cancelled meanwhile stops here rather than starting its operation
+        raise_if_cancelled()
         return model_element, adapter
 
     async def _generate_logic(self, **kwargs) -> GraphElement:
@@ -404,8 +407,10 @@ class LocalEngine(Engine):
                 func = getattr(self, operation_id)
 
                 # Run the async operation function in the current thread's event loop. The loop's
-                # tasks copy this thread's context, so the operation sees which job it belongs to
+                # tasks copy this thread's context, so the operation sees which job it belongs to and can
+                # stop at its next step once the job is cancelled
                 _current_job_id.set(job_id)
+                set_cancel_check(lambda: self._is_cancelled(job_id))
                 started = time.perf_counter()
                 result = asyncio.run(func(**op_kwargs))
                 # Compute time only: excludes queue wait, uploads and downloads
@@ -418,13 +423,21 @@ class LocalEngine(Engine):
                 else:
                     print(f"Worker: Job {job_id} finished after being cancelled. Discarding its result.")
 
+            except JobCancelled:
+                # The status is already 'cancelled'; the operation stopped at its next step
+                print(f"Worker: Job {job_id} was cancelled while running. Stopped early.")
             except Exception as e:
                 print(f"Worker: Job {job_id} failed. Error: {e}")
                 import traceback
                 traceback.print_exc()
                 self._finish_job(job_id, {"status": "failed", "error": str(e)})
             finally:
+                set_cancel_check(None)
                 self.job_queue.task_done()
+
+    def _is_cancelled(self, job_id: str) -> bool:
+        with self.job_status_lock:
+            return self.job_statuses.get(job_id, {}).get("status") == "cancelled"
 
     def _finish_job(self, job_id: str, final_status: dict) -> bool:
         """Records a running job's final status. Returns False, leaving the status untouched, if it was cancelled."""

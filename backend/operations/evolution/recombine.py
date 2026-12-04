@@ -606,7 +606,7 @@ async def dispatch_recombine_operation(
             else (
                 data.get("auto_generate_exemplars")
                 if data.get("auto_generate_exemplars") is not None
-                else params.get("auto_generate_exemplars", False)
+                else params.get("auto_generate_exemplars", True)
             )
         )
     )
@@ -691,7 +691,7 @@ class RecombineOperation(Operation):
             elitism=kwargs.get("elitism", 0),
             generation_context=kwargs.get("generation_context", {}),
             default_fitness=kwargs.get("default_fitness", 0.0),
-            generate_exemplars=kwargs.get("generate_exemplars", False),
+            generate_exemplars=kwargs.get("generate_exemplars", True),
             param_graph=kwargs.get("param_graph"),
             graph_lock=kwargs.get("graph_lock"),
             engine_provider=kwargs.get("engine_provider"),

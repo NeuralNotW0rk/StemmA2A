@@ -2,6 +2,7 @@ import asyncio
 import queue
 import sys
 import threading
+import time
 import unittest
 from pathlib import Path
 
@@ -9,6 +10,7 @@ backend_dir = Path(__file__).resolve().parent.parent
 if str(backend_dir) not in sys.path:
     sys.path.insert(0, str(backend_dir))
 
+from engine.cancellation import JobCancelled, raise_if_cancelled, set_cancel_check
 from engine.local_engine import LocalEngine
 
 
@@ -33,6 +35,16 @@ class _BlockingEngine(LocalEngine):
         self.release.wait(timeout=5)
         if self.fail:
             raise RuntimeError("boom")
+        return "result"
+
+    async def _steps_logic(self, **kwargs):
+        """Runs many short steps, checking for cancellation after each like an adapter's sampler callback."""
+        self.steps_run = 0
+        self.started.set()
+        for _ in range(500):
+            raise_if_cancelled()
+            self.steps_run += 1
+            time.sleep(0.01)
         return "result"
 
 
@@ -95,6 +107,43 @@ class TestLocalEngineCancel(unittest.TestCase):
         self.assertFalse(self.engine.started.is_set())
         self.assertEqual(self._status("first")["status"], "completed")
         self.assertEqual(self._status("second"), {"status": "cancelled"})
+
+    def test_cancel_interrupts_a_running_job_at_its_next_step(self):
+        asyncio.run(self.engine.execute("steps", job_id="job"))
+        self.assertTrue(self.engine.started.wait(timeout=5))
+        asyncio.run(self.engine.cancel_job("job"))
+        started = time.perf_counter()
+        self.engine.job_queue.join()
+        # The 500 steps would take about 5 s; the job stops within a step or two of the cancel
+        self.assertLess(time.perf_counter() - started, 1.0)
+        self.assertLess(self.engine.steps_run, 500)
+        self.assertEqual(self._status("job"), {"status": "cancelled"})
+
+    def test_next_job_is_not_affected_by_a_cancelled_one(self):
+        asyncio.run(self.engine.execute("steps", job_id="first"))
+        self.assertTrue(self.engine.started.wait(timeout=5))
+        self._run("second")
+        asyncio.run(self.engine.cancel_job("first"))
+        self._finish()
+        self.assertEqual(self._status("first"), {"status": "cancelled"})
+        self.assertEqual(self._status("second")["status"], "completed")
+
+
+class TestRaiseIfCancelled(unittest.TestCase):
+    def tearDown(self):
+        set_cancel_check(None)
+
+    def test_does_nothing_outside_a_job(self):
+        set_cancel_check(None)
+        raise_if_cancelled()
+
+    def test_raises_once_the_check_reports_cancelled(self):
+        cancelled = False
+        set_cancel_check(lambda: cancelled)
+        raise_if_cancelled()
+        cancelled = True
+        with self.assertRaises(JobCancelled):
+            raise_if_cancelled()
 
 
 if __name__ == "__main__":
