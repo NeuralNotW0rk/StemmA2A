@@ -111,20 +111,14 @@
   // --- In-place Audio Operations Popover State ---
   let operationsMenuOpen = $state(false)
   let targetNode: any = $state(null)
-  let operations: any[] = $state([])
+  // Owned by the embedder (App reloads them when the engine changes; docs examples pass their
+  // scene's), so several graphs on one page each keep their own
+  const operations: any[] = $derived(operationsProp)
   let searchQuery = $state('')
-
-  $effect(() => {
-    if (operationsProp && operationsProp.length > 0) {
-      operations = operationsProp
-    }
-  })
 
   let selectedIndex = $state(0)
   let menuElement: HTMLElement | null = $state(null)
   let searchInput: HTMLInputElement | null = $state(null)
-  let loadingOperations = $state(false)
-  let operationsError: string | null = $state(null)
   let lastCxtTapPosition = { x: 0, y: 0 }
   // The room whose view is on screen; positions carried between rebuilds only apply within one view
   let renderedRoom: string | null | undefined = undefined
@@ -289,30 +283,14 @@
     group: ['recombine']
   }
 
-  async function openOperationsMenu(node: any): Promise<void> {
+  function openOperationsMenu(node: any): void {
     targetNode = node
     operationsMenuOpen = true
     searchQuery = ''
     selectedIndex = 0
-    loadingOperations = true
-    operationsError = null
-
-    try {
-      const response = await window.api.getOperations()
-      if (response && response.success && Array.isArray(response.operations)) {
-        operations = response.operations
-      } else {
-        throw new Error('Invalid operations response format')
-      }
-    } catch (err: any) {
-      console.error('Failed to get operations:', err)
-      operationsError = err.message || String(err)
-    } finally {
-      loadingOperations = false
-      setTimeout(() => {
-        if (searchInput) searchInput.focus()
-      }, 50)
-    }
+    setTimeout(() => {
+      if (searchInput) searchInput.focus()
+    }, 50)
   }
 
   function handleKeyDown(e: KeyboardEvent): void {
@@ -793,15 +771,6 @@
     cytoscape.use(fcose)
     cytoscape.use(cxtmenu)
     cytoscape.use(popper(createPopper))
-
-    try {
-      const response = await window.api.getOperations()
-      if (response && response.success && Array.isArray(response.operations)) {
-        operations = response.operations
-      }
-    } catch (e) {
-      console.error('Failed to load operations for context menus:', e)
-    }
 
     cy = cytoscape({
       container: graphContainer,
@@ -2068,14 +2037,7 @@
       </div>
 
       <div class="palette-content">
-        {#if loadingOperations}
-          <div class="status-message">
-            <div class="spinner" style="margin-bottom: 0.5rem;"></div>
-            Loading operations...
-          </div>
-        {:else if operationsError}
-          <div class="status-message error">{operationsError}</div>
-        {:else if filteredOperations.length === 0}
+        {#if filteredOperations.length === 0}
           <div class="status-message">No operations found</div>
         {:else}
           <ul class="operations-list">
@@ -2215,10 +2177,6 @@
     flex-direction: column;
     align-items: center;
     gap: 0.5rem;
-  }
-
-  .status-message.error {
-    color: var(--color-error, #ef4444);
   }
 
   .operations-list {

@@ -27,7 +27,7 @@
     loadScene(url)
       .then((loaded: LoadedScene): void => {
         if (cancelled) return
-        installMockApi(loaded)
+        installMockApi()
         scene = loaded
       })
       .catch((error: unknown): void => {
