@@ -20,7 +20,7 @@
             "description": "What the result should avoid. Guidance pushes away from this description instead of from an empty prompt, so it only has an effect when CFG Scale is above 1. Short quality terms such as 'low fidelity, distorted' are typical.",
             "type": "textarea",
             "disable_if": {"cfg_scale": 1},
-            "defaultValue": "low fidelity",
+            "defaultValue": "",
             "placeholder": "Enter a negative prompt for the model...",
             "show_if": {"sampler_category": "k_diffusion"}
         },
