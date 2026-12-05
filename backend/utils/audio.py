@@ -32,10 +32,20 @@ def load_audio(device, audio_path: Union[str, Path], sample_rate: int):
 DEFAULT_SUBTYPE = "FLOAT"
 
 
+def _require_float(tensor: torch.Tensor) -> None:
+    """Integer samples written as FLOAT keep their raw magnitude (e.g. 32767), so reject them."""
+    if not tensor.is_floating_point():
+        raise TypeError(
+            f"Audio tensors must be floating point in [-1, 1]; got {tensor.dtype}. "
+            "Convert integer PCM to float before saving."
+        )
+
+
 def save_audio_to_buffer(
     tensor: torch.Tensor, sample_rate: int, format: str = "wav", subtype: str = DEFAULT_SUBTYPE
 ) -> io.BytesIO:
     """Saves a torch tensor [channels, time] to a BytesIO buffer using soundfile."""
+    _require_float(tensor)
     buffer = io.BytesIO()
     # Move to CPU, detach, and convert to numpy
     data = tensor.detach().cpu().numpy()
@@ -55,6 +65,7 @@ def save_audio(
     subtype: str = DEFAULT_SUBTYPE,
 ) -> None:
     """Saves a torch tensor [channels, time] directly to a file path using soundfile."""
+    _require_float(tensor)
     # Move to CPU, detach, and convert to numpy
     data = tensor.detach().cpu().numpy()
     # Soundfile expects shape [time, channels]

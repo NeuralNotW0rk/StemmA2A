@@ -736,8 +736,8 @@ class StableAudioAdapter(ModelAdapter):
             print("Generation complete, rearranging...")
             output = rearrange(output, "b d n -> d (b n)")
 
-            # Peak normalize, clip, convert to int16
-            output = output.to(torch.float32).div(torch.max(torch.abs(output))).clamp(-1, 1).mul(32767).to(torch.int16).cpu()
+            # Peak normalize; audio stays float32 in [-1, 1] (saved as float WAV)
+            output = output.to(torch.float32).div(torch.max(torch.abs(output))).clamp(-1, 1).cpu()
             
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
