@@ -46,6 +46,7 @@
             "label": "Truncation Value",
             "description": "Trades variety for typicality by pulling the starting point toward the model's average image. 1 uses the model's full range, lower values give safer, more conventional results and 0 gives the average image itself. 0.7 is a common balance. Hidden with an initial latent, which is rendered as stored.",
             "type": "float",
+            "step": 0.05,
             "show_if": {"init_latent": "absent"},
             "defaultValue": 0.7,
             "placeholder": "Between 0.0 and 1.0 (truncation trick)"
@@ -104,6 +105,7 @@
             "label": "Projection Learning Rate",
             "description": "Starting step size for the pivot search. It ramps up briefly, then eases down to zero by the end. Higher values explore more widely but can jump past a good match; lower values may not travel far from the average image. 0.1 follows the StyleGAN2-ADA projector.",
             "type": "float",
+            "step": 0.01,
             "defaultValue": 0.1
         },
         {
@@ -111,6 +113,7 @@
             "label": "Tuning Learning Rate",
             "description": "Step size for training the grating. Higher values fit faster but can turn unstable and add artifacts; lower values are steadier but may need more Tuning Steps. 0.001 is the usual setting for pivotal tuning.",
             "type": "float",
+            "step": 0.0001,
             "defaultValue": 0.001
         },
         {

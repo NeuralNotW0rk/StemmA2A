@@ -33,18 +33,22 @@ export interface FormField {
     maxLength?: number;
   };
   filters?: { name: string; extensions: string[] }[];
+  // float only: how far the arrow keys and spinner move the value. Without it they move by 1,
+  // which skips straight over a 0-1 range; typed values are never rounded to it.
+  step?: number;
   show_if?: Record<string, any> | Record<string, any>[];
   conditionalDefaults?: {
     show_if: Record<string, any>;
     value: any;
   }[];
   description?: string;
-  // First matching entry overrides label/placeholder/description
+  // First matching entry overrides label/placeholder/description/step
   conditionalProps?: {
     show_if: Record<string, any>;
     label?: string;
     placeholder?: string;
     description?: string;
+    step?: number;
   }[];
   allowSequence?: boolean;
   // Shown as its current value instead of an input, for values set by the app (e.g. from the model)

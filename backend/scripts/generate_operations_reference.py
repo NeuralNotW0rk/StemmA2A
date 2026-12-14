@@ -56,7 +56,8 @@ FIELD_KEYS = {
     "readonly", "placeholder", "step", "allowSequence", "randomizable", "itemStrength",
 }
 ITEM_STRENGTH_KEYS = {"label", "description", "defaultValue", "step"}
-CONDITIONAL_PROP_KEYS = {"show_if", "description", "label", "placeholder"}
+# placeholder and step only affect form controls, not the docs
+CONDITIONAL_PROP_KEYS = {"show_if", "description", "label", "placeholder", "step"}
 # Conditions on model properties rather than on other fields
 CONTEXT_PHRASES = {
     ("diffusion_objective", "rf_denoiser"): "the model is distilled",

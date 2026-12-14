@@ -268,7 +268,8 @@
           disabled,
           label: override.label ?? field.label,
           placeholder: override.placeholder ?? field.placeholder,
-          description: override.description ?? field.description
+          description: override.description ?? field.description,
+          step: override.step ?? field.step
         }
       })
   })
@@ -380,7 +381,7 @@
           {:else}
             <input
               type="number"
-              step="any"
+              step={field.step ?? 'any'}
               bind:value={formData[field.name]}
               id={field.name}
               placeholder={field.placeholder}

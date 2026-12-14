@@ -133,6 +133,7 @@
             "label": "Sigma Min",
             "description": "The lowest noise level the sampler steps down to before its final jump to clean audio. Lower values give the last steps more room to refine fine detail; raising it ends the refinement earlier, which can sound softer. 0.3 is a common setting. Hidden for rectified-flow models, which don't use it.",
             "type": "float",
+            "step": 0.05,
             "show_if": {"init_latent": "absent", "sampler_category": "k_diffusion"},
             "defaultValue": 0.3,
             "conditionalDefaults": [
@@ -151,6 +152,7 @@
                 },
                 {
                     "show_if": {"sampler_category": "rectified_flow"},
+                    "step": 0.05,
                     "description": "Where on the flow sampling starts, from 1 (pure noise) to 0. Keep it at 1 for normal generation: lower values tell the model the noise is already partly shaped into audio, which it isn't, so the result loses structure. With Initial Audio, Noise Level replaces it."
                 }
             ],
@@ -183,6 +185,7 @@
             "label": "CFG Interval Min",
             "description": "Guidance only runs while the noise level is between CFG Interval Min and Max, on a scale from 0 (clean) to 1 (pure noise). Raising Min skips guidance in the final, detail-forming steps, which can tame the harshness of a high CFG Scale while keeping the prompt's overall shape.",
             "type": "float",
+            "step": 0.05,
             "disable_if": {"cfg_scale": 1},
             "defaultValue": 0.0,
             "placeholder": "Enter CFG interval min"
@@ -192,6 +195,7 @@
             "label": "CFG Interval Max",
             "description": "The upper end of the noise range where guidance runs, from 0 (clean) to 1 (pure noise). Lowering it skips guidance in the first, structure-forming steps, so the prompt shapes details more than the overall arrangement. Steps outside the range are also faster, needing one model pass instead of two.",
             "type": "float",
+            "step": 0.05,
             "disable_if": {"cfg_scale": 1},
             "defaultValue": 1.0,
             "placeholder": "Enter CFG interval max"
@@ -201,6 +205,7 @@
             "label": "CFG Rescale",
             "description": "Pulls the guided output's level back toward the unguided output's, from 0 (off) to 1 (fully). A high CFG Scale tends to inflate and oversaturate the sound; rescaling counters that while keeping the prompt's direction. It only acts when CFG Scale isn't 1.",
             "type": "float",
+            "step": 0.05,
             "disable_if": {"cfg_scale": 1},
             "defaultValue": 0.0,
             "placeholder": "Enter CFG rescale amount"
@@ -219,6 +224,7 @@
             "label": "APG Scale",
             "description": "Blends two kinds of guidance, from 0 (plain classifier-free guidance) to 1 (adaptive projected guidance, APG). APG drops the part of the guidance push that only makes the sound louder and more saturated, so a high CFG Scale stays cleaner. 0 gives the classic guidance Stable Audio Open 1.0 was first used with. Needs CFG Scale above 1.",
             "type": "float",
+            "step": 0.05,
             "disable_if": {"cfg_scale": 1},
             "defaultValue": 1.0,
             "placeholder": "1.0=full APG, 0.0=vanilla CFG"
@@ -259,6 +265,7 @@
                     "show_if": {"sampler_category": "rectified_flow"},
                     "label": "Noise Level (0-1)",
                     "placeholder": "Noise fraction, e.g. 0.5-0.95",
+                    "step": 0.05,
                     "description": "How much of the initial audio is replaced, from 0 (left as it is) to 1 (pure noise, ignoring the source); it takes the place of Sigma Max. Around 0.5 keeps the source recognizable, while 0.9 and above leave little of it. In K-diffusion terms (σ = t/(1-t)), 0.5 ≈ σ 1, 0.83 ≈ σ 5 and 0.95 ≈ σ 20."
                 }
             ],
@@ -336,6 +343,7 @@
                 }
             ],
             "type": "float",
+            "step": 0.05,
             "defaultValue": 1.0,
             "placeholder": "Enter inversion strength (0 to 1)"
         },
@@ -360,6 +368,7 @@
             "label": "Inversion Gamma",
             "description": "How strongly the inversion is pulled toward a random noise sample, from 0 to 1. Higher values give a latent that looks more like ordinary noise, which tends to reproduce the clip more faithfully; 0.3 to 0.5 suits reproduction. 0 follows the model alone, which suits style transfer. Seed sets the sample.",
             "type": "float",
+            "step": 0.05,
             "defaultValue": 0,
             "placeholder": "0.3 - 0.5 is good for reproduction",
             "show_if": {"sampler_category": "rectified_flow"}
@@ -416,6 +425,7 @@
             "label": "Sigma Min",
             "description": "Where the inversion starts: the audio gets this much noise before tracing begins, and generating from the latent ends at this level. Generation from the latent reuses this range automatically.",
             "type": "float",
+            "step": 0.05,
             "defaultValue": 0.3,
             "placeholder": "Enter sigma min",
             "show_if": {"sampler_category": "k_diffusion"}
