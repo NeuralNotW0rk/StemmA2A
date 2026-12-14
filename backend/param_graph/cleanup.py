@@ -21,10 +21,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Iterator
 
+from utils.project_paths import MANAGED_DIRS
 from .const import DICT_FILE
 
-# Project subdirectories that hold generated or cached files; nothing else in the project is touched
-MANAGED_DIRS = ("generate", "process", "cache")
+# Only MANAGED_DIRS (generate/, process/, cache/) are scanned; nothing else in the project is touched
 TRASH_DIR = ".trash"
 MANIFEST_FILE = "manifest.json"
 _BATCH_ID = re.compile(r"^[0-9]{8}-[0-9]{6}(-[0-9]+)?$")

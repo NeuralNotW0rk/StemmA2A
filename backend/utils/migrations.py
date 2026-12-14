@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+from utils.project_paths import resolve_stored_path
+
 # Feature flag to enable/disable all filesystem/compatibility migrations
 ENABLE_MIGRATIONS = os.environ.get("ENABLE_MIGRATIONS", "true").lower() == "true"
 
@@ -139,7 +141,7 @@ def migrate_baseline_references(project_path: Path) -> None:
     edges = elements.setdefault("edges", [])
     node_data = {node["data"]["id"]: node["data"] for node in nodes if "id" in node.get("data", {})}
 
-    normalize = lambda p: os.path.normcase(os.path.abspath(str(p)))
+    normalize = lambda p: os.path.normcase(os.path.abspath(resolve_stored_path(str(p), project_path)))
     grating_by_path = {
         normalize(d["file"]["path"]): node_id
         for node_id, d in node_data.items()
@@ -300,7 +302,8 @@ def migrate_genome_encoding(project_path: Path) -> None:
         candidates = []
         if file_info.get("uid"):
             candidates.append(generate_dir / f"{file_info['uid']}{file_info.get('extension') or '.safetensors'}")
-        candidates.append(file_info.get("path"))
+        if file_info.get("path"):
+            candidates.append(resolve_stored_path(file_info["path"], project_path))
         for candidate in candidates:
             if candidate and Path(candidate).is_file():
                 return Path(candidate)
@@ -456,7 +459,8 @@ def migrate_prune_baselines(project_path: Path) -> None:
         candidates = []
         if file_info.get("uid"):
             candidates.append(generate_dir / f"{file_info['uid']}{file_info.get('extension') or '.safetensors'}")
-        candidates.append(file_info.get("path"))
+        if file_info.get("path"):
+            candidates.append(resolve_stored_path(file_info["path"], project_path))
         for candidate in candidates:
             if candidate and Path(candidate).is_file():
                 return Path(candidate)

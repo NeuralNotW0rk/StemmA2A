@@ -8,6 +8,7 @@ from time import time, sleep
 import networkx as nx
 
 from utils.filesystem import check_dir
+from utils.project_paths import localize_nodes, to_stored
 from .const import *
 from .elements.base_elements import GraphElement
 from .registry import resolve_element
@@ -115,7 +116,12 @@ class ParameterGraph:
         self.project_name = data.get('project_name', self.root.name)
         self.origin = data.get('origin')
         self.G = nx.cytoscape.cytoscape_graph(data.get('graph', {}))
-        
+
+        # graph.json stores the project's own files relative to its root; in memory paths are absolute
+        rebased = localize_nodes((d for _, d in self.G.nodes(data=True)), self.root)
+        if rebased:
+            print(f"[ParameterGraph] Rebased {rebased} file paths onto the project's current folder '{self.root}'.")
+
         # Clean up legacy edge nodes that were added as nodes
         legacy_edge_nodes = [
             n for n, d in self.G.nodes(data=True) if d.get('type') == 'edge'
@@ -230,6 +236,8 @@ class ParameterGraph:
         for node in graph_data['elements']['nodes']:
             if 'embeddings' in node['data']:
                 node['data']['embeddings'] = {}
+            # Copies whatever it changes, so the in-memory graph keeps its absolute paths
+            node['data'] = to_stored(node['data'], self.root)
         data = {
             'project_name': self.project_name or self.root.name,
             'graph': graph_data,
