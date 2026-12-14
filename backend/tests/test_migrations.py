@@ -141,7 +141,8 @@ class TestMigrations(unittest.TestCase):
             self.assertEqual(baseline["id"], grating_uid(baseline_grating))
             self.assertEqual(baseline["file"]["uid"], baseline["id"])
             self.assertEqual(baseline["elements"], elements)
-            self.assertEqual(baseline["file"]["path"], baseline_path)
+            # graph.json stores the project's own files relative to its root
+            self.assertEqual(baseline["file"]["path"], "generate/grating_old.safetensors")
             for ind_id in ("ind_1", "ind_2"):
                 self.assertEqual(nodes[ind_id]["baseline_grating_id"], baseline["id"])
                 self.assertNotIn("baseline_elements", nodes[ind_id]["context"])
@@ -186,6 +187,49 @@ class TestMigrations(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 migrate_baseline_references(project_path)
             self.assertEqual(graph_file.read_bytes(), original)
+        finally:
+            shutil.rmtree(tmp_dir)
+
+    def test_baseline_references_migration_in_moved_project(self):
+        # A legacy project records absolute paths into the folder it was saved in. Migrations run on
+        # graph.json before it is loaded, so they must find the baseline where the project is now.
+        from diffracture.topology.grating import Grating as DiffractureGrating
+        from diffracture.topology.lora import LoRAElement
+        from utils.uid import grating_uid
+
+        tmp_dir = tempfile.mkdtemp()
+        old_root = Path(tmp_dir) / "old" / "project"
+        project_path = Path(tmp_dir) / "moved" / "project"
+
+        try:
+            (project_path / "generate").mkdir(parents=True)
+            baseline_grating = DiffractureGrating()
+            baseline_grating.add_element(LoRAElement("layer1", rank=1, alpha=1.0, in_features=4, out_features=4))
+            baseline_grating.save(str(project_path / "generate" / "grating_old.safetensors"))
+
+            old_baseline = str(old_root / "generate" / "grating_old.safetensors")
+            context = {"model_id": "model_1", "baseline_elements": [], "baseline_file_path": old_baseline}
+            graph_data = {"project_name": "MovedBaseline", "graph": {"elements": {
+                "nodes": [
+                    {"data": {"id": "model_1", "type": "model"}},
+                    {"data": {"id": "ind_1", "type": "individual", "baseline_grating_id": None,
+                              "base_model_id": "model_1", "context": context}},
+                    {"data": {"id": "audio_1", "type": "audio", "file": {
+                        "path": str(old_root / "generate" / "a.wav"), "uid": "audio_1"}}},
+                ],
+                "edges": [],
+            }}}
+            graph_file = project_path / "graph.json"
+            graph_file.write_text(json.dumps(graph_data), encoding="utf-8")
+
+            migrate_baseline_references(project_path)
+
+            nodes = {n["data"]["id"]: n["data"]
+                     for n in json.loads(graph_file.read_text(encoding="utf-8"))["graph"]["elements"]["nodes"]}
+            baseline = next(d for d in nodes.values() if d.get("type") == "grating")
+            self.assertEqual(baseline["id"], grating_uid(baseline_grating))
+            self.assertEqual(baseline["file"]["path"], "generate/grating_old.safetensors")
+            self.assertEqual(nodes["ind_1"]["baseline_grating_id"], baseline["id"])
         finally:
             shutil.rmtree(tmp_dir)
 
@@ -243,7 +287,8 @@ class TestMigrations(unittest.TestCase):
             self.assertFalse((generate / "ind_a.safetensors").exists())
             self.assertEqual(nodes[new_id]["file"]["uid"], new_id)
             self.assertEqual(nodes[new_id]["value"], new_id)
-            self.assertEqual(Path(nodes[new_id]["file"]["path"]), converted)
+            # graph.json stores the project's own files relative to its root
+            self.assertEqual(nodes[new_id]["file"]["path"], f"generate/{new_id}.safetensors")
             genome = LoRAGenome.load(str(converted))
             self.assertEqual(XXH3_64().from_state_dict(genome.get_state_dict()), new_id)
             with safe_open(str(converted), framework="pt") as f:

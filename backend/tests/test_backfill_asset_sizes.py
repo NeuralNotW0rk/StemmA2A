@@ -56,6 +56,17 @@ class TestBackfillAssetSizes(unittest.TestCase):
         self.assertFalse(backfill(self.project, dry_run=False, verified={}, hashers=self.hashers))
         self.assertEqual(self.hash_calls, 1)
 
+    def test_checkpoint_stored_relative_to_the_project_is_found(self) -> None:
+        # graph.json stores files in the project's managed folders relative to the project root
+        cached = self.project / "cache" / "ck" / "model.safetensors"
+        cached.parent.mkdir(parents=True)
+        shutil.copy(self.ckpt, cached)
+        self._write_project({"uid": CKPT_UID, "path": "cache/ck/model.safetensors", "extension": ""})
+        self.assertTrue(backfill(self.project, dry_run=False, verified={}, hashers=self.hashers))
+        model, _ = self._nodes()
+        self.assertEqual(model["checkpoint"]["size"], len(b"weights"))
+        self.assertEqual(model["checkpoint"]["path"], "cache/ck/model.safetensors")
+
     def test_changed_file_is_left_alone(self) -> None:
         self.ckpt.write_bytes(b"retrained")
         self._write_project({"uid": CKPT_UID, "path": str(self.ckpt)})

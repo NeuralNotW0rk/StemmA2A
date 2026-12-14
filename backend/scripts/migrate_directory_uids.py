@@ -23,7 +23,7 @@ import shutil
 import sys
 import uuid
 from pathlib import Path
-from typing import Iterator
+from typing import Callable, Iterator
 
 import xxhash
 
@@ -31,7 +31,7 @@ import xxhash
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from utils.migrations import readdress
-from utils.project_paths import resolve_stored_path
+from utils.project_paths import PathLocalizer
 from utils.uid import XXH3_64
 
 BACKUP_NAME = "graph.json.pre-directory-uid-migration"
@@ -49,20 +49,20 @@ def legacy_directory_uid(directory: Path) -> str:
     return f"{h.hexdigest()}.xxh3_64"
 
 
-def directory_assets(project: Path, node: dict) -> Iterator[tuple[str, dict, Path]]:
+def directory_assets(localize: Callable[[str], str], node: dict) -> Iterator[tuple[str, dict, Path]]:
     """(field name, asset dict, directory) for each of a node's assets that names an existing directory."""
     for key, value in node.items():
         if isinstance(value, dict) and value.get("uid") and value.get("path"):
-            directory = resolve_stored_path(value["path"], project)
+            directory = Path(localize(value["path"]))
             if directory.is_dir():
                 yield key, value, directory
 
 
-def plan(project: Path, nodes: dict[str, dict], uid_gen: XXH3_64, hashed: dict[str, tuple[str, str]]) -> dict[str, str]:
+def plan(localize: Callable[[str], str], nodes: dict[str, dict], uid_gen: XXH3_64, hashed: dict[str, tuple[str, str]]) -> dict[str, str]:
     """Old ID -> new ID for every legacy directory UID in the graph and every model ID built from one."""
     renamed: dict[str, str] = {}
     for node_id, node in nodes.items():
-        for key, asset, directory in directory_assets(project, node):
+        for key, asset, directory in directory_assets(localize, node):
             old_uid = asset["uid"]
             if old_uid in renamed:
                 continue
@@ -103,7 +103,8 @@ def migrate(project: Path, dry_run: bool, hashed: dict) -> bool:
         for n in data.get("graph", {}).get("elements", {}).get("nodes", [])
         if "id" in n.get("data", {})
     }
-    renamed = plan(project, nodes, XXH3_64(), hashed)
+    # Stored paths resolve as ParameterGraph.load resolves them, including in a moved project
+    renamed = plan(PathLocalizer(nodes.values(), project), nodes, XXH3_64(), hashed)
     if not renamed:
         return False
     for old, new in renamed.items():

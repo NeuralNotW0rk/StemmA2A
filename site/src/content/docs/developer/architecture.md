@@ -116,6 +116,15 @@ off, set `ENABLE_MIGRATIONS=false`. Migrations that rewrite content first save a
   `generate/` or `process/` under a readable name, and the graph node points at that copy.
 - **Models stay where they are.** Model checkpoints are not copied into the project. Model nodes keep
   absolute paths.
+- **Project files are stored relative to the project.** `graph.json` stores paths in `generate/`,
+  `process/` and `cache/` relative to the project root, as POSIX paths (`generate/white-fox.wav`), so
+  a project folder can be moved, renamed or copied. Every other path, such as a model or the user's
+  own sample folder, is stored as given. `ParameterGraph` makes paths absolute on load and relative
+  on save, so code working with a loaded graph only sees absolute paths. Code that reads `graph.json`
+  directly (migrations and scripts) resolves paths with `PathLocalizer` from
+  [utils/project_paths.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/utils/project_paths.py),
+  and writes new ones with `store_path`. Graphs saved before this change hold absolute paths; if the
+  project has moved since, those are rebased onto its current folder.
 - **Shared models** live in the engine's data root, apart from the cache:
 
   ```

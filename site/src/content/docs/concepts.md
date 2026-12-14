@@ -28,6 +28,7 @@ thing came from.
 **Project**
 A folder containing `graph.json` (the graph), `embeddings.safetensors` (similarity vectors),
 `generate/` and `process/` (output files with readable names), and `cache/` (content-addressed copies).
+The graph refers to these files relative to the folder, so you can move, rename or copy a project.
 
 **Parameter graph**
 The node graph shown on the canvas. Every model, artifact, collection and relationship in the

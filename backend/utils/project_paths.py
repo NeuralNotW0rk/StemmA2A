@@ -24,12 +24,6 @@ def is_asset(value: object) -> bool:
     return isinstance(value, dict) and "path" in value and "uid" in value
 
 
-def resolve_stored_path(path: str, root: Path) -> Path:
-    """The absolute path for a path as stored in graph.json: relative paths lie under the project root."""
-    stored = Path(path)
-    return stored if stored.is_absolute() else Path(root) / stored
-
-
 def managed_relative(path: str, root: Path) -> str | None:
     """path relative to root, as POSIX, if it lies in one of root's managed directories; else None."""
     try:
@@ -62,13 +56,15 @@ def map_asset_paths(value: object, fn: Callable[[str], str]) -> object:
     return value
 
 
+def store_path(path: str, root: Path) -> str:
+    """A path as written to graph.json: relative to root if it lies in a managed directory, else as given."""
+    relative = managed_relative(path, root)
+    return relative if relative is not None else path
+
+
 def to_stored(node_data: dict, root: Path) -> dict:
     """Node data as written to graph.json: paths in managed directories made relative to root."""
-    def store(path: str) -> str:
-        relative = managed_relative(path, root)
-        return relative if relative is not None else path
-
-    return map_asset_paths(node_data, store)
+    return map_asset_paths(node_data, lambda path: store_path(path, root))
 
 
 def _managed_prefix(path: str) -> tuple[str, PurePath] | None:
@@ -94,41 +90,50 @@ def _collect_paths(value: object, out: list[str]) -> None:
     map_asset_paths(value, collect)
 
 
-def localize_nodes(nodes: Iterable[dict], root: Path) -> int:
+class PathLocalizer:
     """
-    Turns the asset paths of freshly loaded node data (modified in place) into absolute paths under
-    root. Graphs saved before paths were stored relative hold absolute paths into the folder the
-    project was saved in; if the project has moved or been copied since, those are rebased onto
-    root as if they had been stored relative. That folder is taken to be the one holding the most
-    managed-directory paths in the graph, so paths into other projects stay as they are.
-    Returns the number of paths rebased.
+    Turns paths as stored in a project's graph.json into absolute paths under root, the folder the
+    project is in now. Relative paths in managed directories are resolved against root. Graphs saved
+    before paths were stored relative hold absolute paths into the folder the project was saved in;
+    if the project has moved or been copied since, those are rebased onto root as if they had been
+    stored relative. That folder is taken to be the one holding the most managed-directory paths
+    among the graph's assets, so paths into other projects stay as they are.
+
+    Built from the graph's node data, so code reading graph.json directly (migrations, scripts)
+    resolves paths exactly as ParameterGraph.load does.
     """
-    nodes = list(nodes)
-    root = Path(os.path.abspath(root))
 
-    absolute: list[str] = []
-    for data in nodes:
-        _collect_paths(data, absolute)
-    prefixes = Counter(found[0] for found in map(_managed_prefix, absolute) if found)
-    saved_root = prefixes.most_common(1)[0][0] if prefixes else None
-    if saved_root == os.path.normcase(str(root)):
-        saved_root = None
+    def __init__(self, nodes: Iterable[object], root: Path) -> None:
+        self.root = Path(os.path.abspath(root))
+        absolute: list[str] = []
+        for data in nodes:
+            _collect_paths(data, absolute)
+        prefixes = Counter(found[0] for found in map(_managed_prefix, absolute) if found)
+        saved_root = prefixes.most_common(1)[0][0] if prefixes else None
+        self.saved_root = None if saved_root == os.path.normcase(str(self.root)) else saved_root
+        # How many paths __call__ has rebased from the folder the project was saved in
+        self.rebased = 0
 
-    rebased = 0
-
-    def localize(path: str) -> str:
-        nonlocal rebased
+    def __call__(self, path: str) -> str:
         pure = PurePath(path)
         if not pure.is_absolute():
             # Only what to_stored writes; other relative strings (e.g. an engine's "REMOTE") are not paths here
-            return str(root / pure) if pure.parts[0].lower() in MANAGED_DIRS else path
-        found = _managed_prefix(path) if saved_root else None
-        if found and found[0] == saved_root:
-            rebased += 1
-            return str(root / found[1])
+            return str(self.root / pure) if pure.parts and pure.parts[0].lower() in MANAGED_DIRS else path
+        found = _managed_prefix(path) if self.saved_root else None
+        if found and found[0] == self.saved_root:
+            self.rebased += 1
+            return str(self.root / found[1])
         return path
 
+
+def localize_nodes(nodes: Iterable[dict], root: Path) -> int:
+    """
+    Turns the asset paths of freshly loaded node data (modified in place) into absolute paths under
+    root, as PathLocalizer describes. Returns the number of paths rebased.
+    """
+    nodes = list(nodes)
+    localize = PathLocalizer(nodes, root)
     for data in nodes:
         for key, item in list(data.items()):
             data[key] = map_asset_paths(item, localize)
-    return rebased
+    return localize.rebased

@@ -26,7 +26,7 @@ from typing import Callable, Iterator
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from utils.filesystem import get_path_size
-from utils.project_paths import resolve_stored_path
+from utils.project_paths import PathLocalizer
 from utils.uid import XXH3_64
 
 BACKUP_NAME = "graph.json.pre-size-backfill"
@@ -72,7 +72,7 @@ def unsized_assets(node: dict) -> Iterator[tuple[str, dict]]:
 
 
 def plan(
-    project: Path,
+    localize: Callable[[str], str],
     nodes: list[dict],
     hashers: dict[tuple[str, str], Hasher],
     verified: dict[tuple[str, str], int | None],
@@ -85,7 +85,7 @@ def plan(
     for node in nodes:
         label = node.get("name") or node.get("id")
         for key, asset in unsized_assets(node):
-            path = resolve_stored_path(asset["path"], project)
+            path = Path(localize(asset["path"]))
             if not path.exists():
                 print(f"  Skipping {label} {key}: {path} doesn't exist here")
                 continue
@@ -116,7 +116,8 @@ def backfill(
     with open(graph_file, "r", encoding="utf-8") as f:
         data = json.load(f)
     nodes = [n["data"] for n in data.get("graph", {}).get("elements", {}).get("nodes", []) if "data" in n]
-    updates = plan(project, nodes, hashers if hashers is not None else default_hashers(XXH3_64()), verified)
+    # Stored paths resolve as ParameterGraph.load resolves them, including in a moved project
+    updates = plan(PathLocalizer(nodes, project), nodes, hashers if hashers is not None else default_hashers(XXH3_64()), verified)
     if not updates:
         return False
     for asset, size in updates:

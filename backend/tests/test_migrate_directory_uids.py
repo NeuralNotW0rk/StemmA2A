@@ -34,13 +34,13 @@ class TestMigrateDirectoryUids(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.root, ignore_errors=True)
 
-    def _write_project(self, encoder_uid: str) -> str:
+    def _write_project(self, encoder_uid: str, encoder_path: str | None = None) -> str:
         model_id = self.uid_gen.from_uids([CKPT, encoder_uid])
         nodes = [
             {"data": {
                 "id": model_id, "value": model_id, "type": "model", "name": "Stable Audio",
                 "checkpoint": {"uid": CKPT, "path": "C:/models/model.ckpt", "size": 7},
-                "encoder": {"uid": encoder_uid, "path": str(self.encoder), "size": 31},
+                "encoder": {"uid": encoder_uid, "path": encoder_path or str(self.encoder), "size": 31},
             }},
             {"data": {"id": "audio1", "type": "audio", "context": {"model_id": model_id}}},
             {"data": {"id": "grating1", "type": "grating", "base_model_id": model_id}},
@@ -74,6 +74,18 @@ class TestMigrateDirectoryUids(unittest.TestCase):
 
         # Running again finds nothing left to do
         self.assertFalse(migrate(self.project, dry_run=False, hashed={}))
+
+    def test_encoder_stored_relative_to_the_project_is_found(self):
+        # graph.json stores files in the project's managed folders relative to the project root
+        cached = self.project / "cache" / "en" / "encoder"
+        shutil.copytree(self.encoder, cached)
+        self._write_project(self.legacy, encoder_path="cache/en/encoder")
+        new_model = self.uid_gen.from_uids([CKPT, self.current])
+
+        self.assertTrue(migrate(self.project, dry_run=False, hashed={}))
+        model = self._graph()["graph"]["elements"]["nodes"][0]["data"]
+        self.assertEqual(model["id"], new_model)
+        self.assertEqual(model["encoder"], {"uid": self.current, "path": "cache/en/encoder", "size": 31})
 
     def test_dry_run_writes_nothing(self):
         self._write_project(self.legacy)

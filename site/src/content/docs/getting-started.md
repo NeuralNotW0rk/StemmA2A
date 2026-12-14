@@ -109,6 +109,9 @@ A **project** is a folder holding a `graph.json` file, plus the files generated 
 To reopen a project later, use **File ▾ → Open Project...** and select its `graph.json`, or choose it
 under **Recent Projects**, which holds the last 10 projects.
 
+You can move, rename or copy a project folder. Open it from its new location with **Open Project...**;
+its entry under **Recent Projects** still points to where it was.
+
 Next, read [Core concepts](concepts.md), then follow
 [Workflows → Import a model](user-guide/workflows.md#import-a-model).
 

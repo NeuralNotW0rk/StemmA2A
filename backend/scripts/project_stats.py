@@ -16,7 +16,11 @@ import statistics
 import sys
 from collections import Counter
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
+
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+
+from utils.project_paths import PathLocalizer
 
 
 def load_elements(project: Path) -> dict[str, list[dict[str, Any]]]:
@@ -31,14 +35,11 @@ def load_elements(project: Path) -> dict[str, list[dict[str, Any]]]:
         raise ValueError(f"{graph_file} is not a Cytoscape-format project graph: missing {error}") from error
 
 
-def file_size(project: Path, node: dict[str, Any], missing: list[str]) -> int | None:
+def file_size(localize: Callable[[str], str], node: dict[str, Any], missing: list[str]) -> int | None:
     path = (node.get("file") or {}).get("path")
     if not path:
         return None
-    # graph.json stores the project's own files relative to its root
-    p = Path(path)
-    if not p.is_absolute():
-        p = project / p
+    p = Path(localize(path))
     if not p.is_file():
         missing.append(path)
         return None
@@ -81,6 +82,8 @@ def summarize(project: Path) -> dict[str, Any]:
     for n in nodes:
         by_type.setdefault(n.get("type", "?"), []).append(n)
     missing: list[str] = []
+    # Stored paths resolve as ParameterGraph.load resolves them, including in a moved project
+    localize = PathLocalizer(nodes, project)
 
     individuals = by_type.get("individual", [])
     generations = [i["generation"] for i in individuals if isinstance(i.get("generation"), int)]
@@ -110,12 +113,12 @@ def summarize(project: Path) -> dict[str, Any]:
             "per_generation": dict(sorted(Counter(generations).items())),
             "scored": sum(1 for i in individuals if i.get("fitness") is not None),
         },
-        "genome_files": size_summary([s for i in individuals if (s := file_size(project, i, missing)) is not None]),
+        "genome_files": size_summary([s for i in individuals if (s := file_size(localize, i, missing)) is not None]),
         "gratings": {
             "count": len(gratings),
             "kernel_types": dict(kernels),
             "elements_per_grating": [len(grating_elements(g)) for g in gratings],
-            "files": size_summary([s for g in gratings if (s := file_size(project, g, missing)) is not None]),
+            "files": size_summary([s for g in gratings if (s := file_size(localize, g, missing)) is not None]),
         },
         "audio": {"count": len(audio), "total_minutes": round(sum(durations) / 60, 1),
                   "median_seconds": round(statistics.median(durations), 1) if durations else None},
