@@ -311,6 +311,13 @@ def scatter_evolution_task(
             )
 
             def _add_child_and_link() -> bool:
+                # Deleting the scatter group while it runs must stop the task, or its children are left
+                # pointing at a group that no longer exists
+                if not param_graph.G.has_node(group_id):
+                    raise RuntimeError(
+                        f"Scatter group '{group_id}' was deleted while scatter was running; "
+                        f"stopping after {len(individual_ids)} offspring."
+                    )
                 if not param_graph.add_element(child_node, allow_duplicates=False):
                     return False
                 child_genome.save(str(saved_genome_path))

@@ -390,6 +390,13 @@ def recombine_evolution_task(
             )
 
             def _add_child() -> bool:
+                # Deleting the generation while it runs must stop the task, or its children are left
+                # pointing at a group that no longer exists
+                if not param_graph.G.has_node(gen_group_id):
+                    raise RuntimeError(
+                        f"Generation group '{gen_group_id}' was deleted while recombination was running; "
+                        f"stopping after {len(individual_ids)} offspring."
+                    )
                 if not param_graph.add_element(child_node, allow_duplicates=False):
                     return False
                 child_genome.save(str(child_genome_path))
