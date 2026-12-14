@@ -256,7 +256,7 @@ async def execute():
                     anchored = val.anchor(str(data_cache_root), with_extension=False)
                     # Assets in the model store live under models/, not the cache
                     updates = {
-                        name: replace(asset, path=str(model_store.model_path(asset.uid)))
+                        name: asset.moved_to(str(model_store.model_path(asset.uid)))
                         for name, asset in anchored._iter_assets()
                         if model_store.model_path(asset.uid).exists()
                     }
@@ -298,7 +298,7 @@ async def get_job_status(job_id):
         # De-anchor completed results (every artifact of a multi-artifact result) before sending them over the wire
         if status.get("status") == "completed" and status.get("result"):
             status["result"] = map_result_elements(
-                status["result"], lambda data: resolve_element(data).de_anchor().to_dict()
+                status["result"], lambda data: resolve_element(data).de_anchor().to_wire_dict()
             )
 
         return jsonify(status)

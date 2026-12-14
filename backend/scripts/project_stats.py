@@ -35,11 +35,12 @@ def load_elements(project: Path) -> dict[str, list[dict[str, Any]]]:
         raise ValueError(f"{graph_file} is not a Cytoscape-format project graph: missing {error}") from error
 
 
-def file_size(localize: Callable[[str], str], node: dict[str, Any], missing: list[str]) -> int | None:
-    path = (node.get("file") or {}).get("path")
+def file_size(localize: Callable[[str, bool | None], str], node: dict[str, Any], missing: list[str]) -> int | None:
+    file_info = node.get("file") or {}
+    path = file_info.get("path")
     if not path:
         return None
-    p = Path(localize(path))
+    p = Path(localize(path, file_info.get("project_relative")))
     if not p.is_file():
         missing.append(path)
         return None

@@ -47,7 +47,8 @@ def wrap_artifact_as_individual(
     return Individual(
         id=individual_id,
         name=name,
-        file=Asset(path=asset_path, uid=individual_id, extension=extension),
+        # The genome is written into the project's generate folder
+        file=Asset(path=asset_path, uid=individual_id, extension=extension, project_relative=True),
         base_model_id=base_model_id,
         baseline_grating_id=baseline_grating_id,
         generation=generation,
@@ -274,7 +275,7 @@ async def wrap_precursor_as_individual(
                 name=f"baseline_{grating_id[:8]}",
                 # is_baseline hides the node in the graph view; individuals reference it by baseline_grating_id
                 context={"is_baseline": True},
-                file=Asset(path=str(grating_path), uid=grating_id, extension=".safetensors"),
+                file=Asset(path=str(grating_path), uid=grating_id, extension=".safetensors", project_relative=True),
                 base_model_id=model_element.id,
                 elements=[{
                     "address": el.address,

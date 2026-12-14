@@ -2,7 +2,6 @@
 
 from typing import Any, Optional, Callable
 from pathlib import Path
-from dataclasses import replace
 import math
 import uuid
 import traceback
@@ -182,7 +181,8 @@ async def dispatch_operation(
                         if resolve_audio_path_fn:
                             valid_path = resolve_audio_path_fn(element.id)
                             if valid_path and str(valid_path) != element.file.path:
-                                element.file = replace(element.file, path=str(valid_path))
+                                # Only for this operation's input; never written back to graph.json
+                                element.file = element.file.moved_to(str(valid_path))
 
                 for arg_name, value in node_args.items():
                     if arg_name.endswith("_strengths"):
@@ -228,7 +228,7 @@ async def dispatch_operation(
                             from torchvision.utils import save_image
                             save_image(raw_data, local_path, format="png", normalize=True, value_range=(-1, 1))
 
-                        artifact_blueprint.file = replace(artifact_blueprint.file, path=str(local_path))
+                        artifact_blueprint.file = artifact_blueprint.file.moved_to(str(local_path))
                         final_artifact = save_artifact_asset(artifact_blueprint, output_dir, asset_name="file")
                         embed_provenance(final_artifact)
                         final_artifacts.append(final_artifact)
@@ -554,7 +554,8 @@ async def dispatch_operation(
                     if resolve_audio_path_fn:
                         valid_path = resolve_audio_path_fn(element.id)
                         if valid_path and str(valid_path) != element.file.path:
-                            element.file = replace(element.file, path=str(valid_path))
+                            # Only for this operation's input; never written back to graph.json
+                            element.file = element.file.moved_to(str(valid_path))
                             node_engine_args[arg_name] = element
 
                 if not isinstance(element, (Audio, Image, Model, Grating, Latent, Individual)):

@@ -141,8 +141,8 @@ class LocalEngine(Engine):
         updates = {}
         for field_name, asset in model._iter_assets():
             if asset:
-                updates[field_name] = replace(asset, path="REMOTE")
-        return replace(model, **updates).to_dict()
+                updates[field_name] = asset.moved_to("REMOTE")
+        return replace(model, **updates).to_wire_dict()
 
     async def get_shared_models(self) -> list[dict]:
         return [self._client_view(model) for model in self.shared_models]
@@ -297,7 +297,8 @@ class LocalEngine(Engine):
             save_audio(tensor, local_path, sample_rate, format="wav")
 
         # Update the artifact with the persistent path
-        new_file_asset = replace(artifact.file, path=str(local_path))
+        # Staged in the engine's data root; the host copies it into the project's own folders
+        new_file_asset = artifact.file.moved_to(str(local_path))
         artifact = replace(artifact, file=new_file_asset)
 
         # Include grating parameters in the artifact context
@@ -341,7 +342,8 @@ class LocalEngine(Engine):
             torch.save(data.cpu(), local_path)
 
         # Update the artifact with the persistent path
-        new_file_asset = replace(artifact.file, path=str(local_path))
+        # Staged in the engine's data root; the host copies it into the project's own folders
+        new_file_asset = artifact.file.moved_to(str(local_path))
         return replace(artifact, file=new_file_asset)
 
     async def _invert_logic(self, **kwargs):

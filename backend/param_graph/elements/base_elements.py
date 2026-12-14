@@ -8,11 +8,26 @@ from utils.uid import path_from_uid
 
 @dataclass(frozen=True)
 class Asset:
-    """A data container for a path, a UID, and an extension."""
+    """
+    A data container for a path, a UID, and an extension.
+
+    project_relative marks a file the project owns: graph.json stores its path relative to the
+    project root, so the project folder can be moved, renamed or copied. In memory the path is
+    always absolute. Code that places a file in the project sets it; every other path (shared
+    models, the user's own folders, engine-side paths) is stored as given. See utils/project_paths.
+    """
     path: str
     uid: str
     extension: str = ""
     size: int | None = None
+    project_relative: bool = False
+
+    def moved_to(self, path: str, *, project_relative: bool = False) -> Asset:
+        """
+        This asset at another path. Whether the new path belongs to the project is stated afresh
+        rather than carried over, since it depends on the path.
+        """
+        return replace(self, path=path, project_relative=project_relative)
 
 @dataclass(kw_only=True)
 class GraphElement:
@@ -22,7 +37,18 @@ class GraphElement:
 
     def to_dict(self):
         return asdict(self)
-    
+
+    def to_wire_dict(self) -> dict:
+        """
+        to_dict for sending across the host/engine boundary. project_relative is left out: it only
+        means something inside a project's graph.json, and an engine or host on older code would
+        fail to rebuild an Asset that carries it.
+        """
+        data = self.to_dict()
+        for field_name, _ in self._iter_assets():
+            data[field_name].pop("project_relative", None)
+        return data
+
     def _iter_assets(self) -> Iterator[Tuple[str, Asset]]:
         """
         Automatically discovers fields of type Asset and yields their
@@ -56,7 +82,7 @@ class GraphElement:
         """
         updates = {}
         for field_name, asset_obj in self._iter_assets():
-            new_asset_obj = replace(asset_obj, path="")
+            new_asset_obj = asset_obj.moved_to("")
             updates[field_name] = new_asset_obj
         return replace(self, **updates)
     
@@ -76,7 +102,8 @@ class GraphElement:
                 final_path = base_path
 
             new_path = str(Path(root) / final_path)
-            new_asset_obj = replace(asset_obj, path=new_path)
+            # Anchoring is for engine-side and temporary roots, never a project's own files
+            new_asset_obj = asset_obj.moved_to(new_path)
             updates[field_name] = new_asset_obj
         return replace(self, **updates)
     

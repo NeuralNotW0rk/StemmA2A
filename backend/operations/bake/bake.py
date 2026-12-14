@@ -170,7 +170,11 @@ def bake_task(
         baked = type(base)(
             id=model_uid,
             name=custom_name or baked_model_name(base.name, [s.name for s in sources]),
-            checkpoint=Asset(path=str(final_dir).replace("\\", "/"), uid=model_uid, size=get_path_size(final_dir)),
+            # Baked into the project's own cache, unlike imported models, which stay where they are
+            checkpoint=Asset(
+                path=str(final_dir).replace("\\", "/"), uid=model_uid, size=get_path_size(final_dir),
+                project_relative=True,
+            ),
             config=config,
             context={"operation": "bake", **provenance},
             layers=base.layers,

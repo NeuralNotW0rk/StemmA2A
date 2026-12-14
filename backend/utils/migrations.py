@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 
-from utils.project_paths import PathLocalizer, store_path
+from utils.project_paths import FLAG, PathLocalizer, relative_to_project, to_stored
 
 # Feature flag to enable/disable all filesystem/compatibility migrations
 ENABLE_MIGRATIONS = os.environ.get("ENABLE_MIGRATIONS", "true").lower() == "true"
@@ -143,9 +143,9 @@ def migrate_baseline_references(project_path: Path) -> None:
 
     # Stored paths resolve as ParameterGraph.load resolves them, so a moved project finds its own files
     localize = PathLocalizer(node_data.values(), project_path)
-    normalize = lambda p: os.path.normcase(os.path.abspath(localize(str(p))))
+    normalize = lambda p, flag=None: os.path.normcase(os.path.abspath(localize(str(p), flag)))
     grating_by_path = {
-        normalize(d["file"]["path"]): node_id
+        normalize(d["file"]["path"], d["file"].get(FLAG)): node_id
         for node_id, d in node_data.items()
         if d.get("type") == "grating" and isinstance(d.get("file"), dict) and d["file"].get("path")
     }
@@ -156,7 +156,8 @@ def migrate_baseline_references(project_path: Path) -> None:
             return None
         key = normalize(file_path)
         if key not in grating_by_path:
-            located = localize(str(file_path))
+            # baseline_file_path predates the flag, so whether it is the project's own file is inferred
+            located, in_project = localize.resolve(str(file_path))
             if not os.path.isfile(located):
                 raise FileNotFoundError(
                     f"Baseline grating file '{located}' (recorded as '{file_path}') is referenced by the "
@@ -171,11 +172,12 @@ def migrate_baseline_references(project_path: Path) -> None:
                 id=grating_id,
                 name="Baseline Grating",
                 context={"is_baseline": True},
-                file=Asset(path=store_path(located, project_path), uid=grating_id, extension=".safetensors"),
+                file=Asset(path=located, uid=grating_id, extension=".safetensors", project_relative=in_project),
                 base_model_id=base_model_id,
                 elements=baseline_elements or [],
             )
-            attrs = grating.to_dict()
+            # Written straight into graph.json, so in its stored form
+            attrs = to_stored(grating.to_dict(), project_path)
             nodes.append({"data": {**attrs, "value": grating_id}})
             node_data[grating_id] = attrs
             model = node_data.get(base_model_id)
@@ -235,7 +237,10 @@ def migrate_baseline_references(project_path: Path) -> None:
                 grating_id = referenced_baseline(ctx)
             if grating_id is None:
                 file_info = serialized.get("file") if isinstance(serialized.get("file"), dict) else {}
-                grating_id = grating_by_path.get(normalize(file_info["path"])) if file_info.get("path") else None
+                grating_id = (
+                    grating_by_path.get(normalize(file_info["path"], file_info.get(FLAG)))
+                    if file_info.get("path") else None
+                )
             del ctx["baseline_grating"]
             if grating_id:
                 ctx["baseline_grating_id"] = grating_id
@@ -307,7 +312,7 @@ def migrate_genome_encoding(project_path: Path) -> None:
         if file_info.get("uid"):
             candidates.append(generate_dir / f"{file_info['uid']}{file_info.get('extension') or '.safetensors'}")
         if file_info.get("path"):
-            candidates.append(localize(file_info["path"]))
+            candidates.append(localize(file_info["path"], file_info.get(FLAG)))
         for candidate in candidates:
             if candidate and Path(candidate).is_file():
                 return Path(candidate)
@@ -394,7 +399,8 @@ def migrate_genome_encoding(project_path: Path) -> None:
         for node in data.get("graph", {}).get("elements", {}).get("nodes", []):
             file_info = node.get("data", {}).get("file")
             if isinstance(file_info, dict) and file_info.get("uid") in new_paths:
-                file_info["path"] = store_path(str(new_paths[file_info["uid"]]), project_path)
+                file_info["path"] = relative_to_project(str(new_paths[file_info["uid"]]), project_path)
+                file_info[FLAG] = True
 
         backup_file = project_path / "graph.json.pre-genome-migration"
         if not backup_file.exists():
@@ -465,7 +471,7 @@ def migrate_prune_baselines(project_path: Path) -> None:
         if file_info.get("uid"):
             candidates.append(generate_dir / f"{file_info['uid']}{file_info.get('extension') or '.safetensors'}")
         if file_info.get("path"):
-            candidates.append(localize(file_info["path"]))
+            candidates.append(localize(file_info["path"], file_info.get(FLAG)))
         for candidate in candidates:
             if candidate and Path(candidate).is_file():
                 return Path(candidate)

@@ -49,16 +49,16 @@ def legacy_directory_uid(directory: Path) -> str:
     return f"{h.hexdigest()}.xxh3_64"
 
 
-def directory_assets(localize: Callable[[str], str], node: dict) -> Iterator[tuple[str, dict, Path]]:
+def directory_assets(localize: Callable[[str, bool | None], str], node: dict) -> Iterator[tuple[str, dict, Path]]:
     """(field name, asset dict, directory) for each of a node's assets that names an existing directory."""
     for key, value in node.items():
         if isinstance(value, dict) and value.get("uid") and value.get("path"):
-            directory = Path(localize(value["path"]))
+            directory = Path(localize(value["path"], value.get("project_relative")))
             if directory.is_dir():
                 yield key, value, directory
 
 
-def plan(localize: Callable[[str], str], nodes: dict[str, dict], uid_gen: XXH3_64, hashed: dict[str, tuple[str, str]]) -> dict[str, str]:
+def plan(localize: Callable[[str, bool | None], str], nodes: dict[str, dict], uid_gen: XXH3_64, hashed: dict[str, tuple[str, str]]) -> dict[str, str]:
     """Old ID -> new ID for every legacy directory UID in the graph and every model ID built from one."""
     renamed: dict[str, str] = {}
     for node_id, node in nodes.items():

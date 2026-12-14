@@ -88,7 +88,7 @@ def express_individual_to_grating_artifact(
         grating_artifact = Grating(
             id=grating_id,
             name=f"Expressed {individual_node.name}",
-            file=Asset(path=str(expressed_grating_path), uid=grating_id, extension=".safetensors"),
+            file=Asset(path=str(expressed_grating_path), uid=grating_id, extension=".safetensors", project_relative=True),
             base_model_id=individual_node.base_model_id,
             elements=[{
                 "address": element.address,

@@ -39,7 +39,9 @@ class TestSubgraphTransfer(unittest.TestCase):
         path = (root or self.source_root) / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(uid.encode())
-        return {"path": str(path), "uid": uid, "extension": extension, "size": None}
+        # Files placed in the source project are flagged as project-owned; external ones are not.
+        return {"path": str(path), "uid": uid, "extension": extension, "size": None,
+                "project_relative": root is None}
 
     def _build_lineage(self):
         """model -> baseline grating; precursor audio wrapped as gen 0; gen 1 scattered with an exemplar."""

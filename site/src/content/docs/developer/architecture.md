@@ -116,15 +116,22 @@ off, set `ENABLE_MIGRATIONS=false`. Migrations that rewrite content first save a
   `generate/` or `process/` under a readable name, and the graph node points at that copy.
 - **Models stay where they are.** Model checkpoints are not copied into the project. Model nodes keep
   absolute paths.
-- **Project files are stored relative to the project.** `graph.json` stores paths in `generate/`,
-  `process/` and `cache/` relative to the project root, as POSIX paths (`generate/white-fox.wav`), so
-  a project folder can be moved, renamed or copied. Every other path, such as a model or the user's
-  own sample folder, is stored as given. `ParameterGraph` makes paths absolute on load and relative
-  on save, so code working with a loaded graph only sees absolute paths. Code that reads `graph.json`
-  directly (migrations and scripts) resolves paths with `PathLocalizer` from
-  [utils/project_paths.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/utils/project_paths.py),
-  and writes new ones with `store_path`. Graphs saved before this change hold absolute paths; if the
-  project has moved since, those are rebased onto its current folder.
+- **Project files are stored relative to the project.** Each `Asset` has a `project_relative`
+  flag. It is set by the code that places a file in the project (`save_artifact_asset`, the
+  evolution operations, bake, grating creation). `graph.json` stores a flagged path relative to the
+  project root, as a POSIX path (`generate/white-fox.wav`), so a project folder can be moved,
+  renamed or copied. Every other path is stored as given, such as a model or the user's own samples
+  (even inside the project folder). `ParameterGraph` makes paths absolute on load and relative on
+  save, so code working with a loaded graph only sees absolute paths. A flagged path outside the
+  project fails the save. Any rewrite of an asset's path goes through `Asset.moved_to`, which clears
+  the flag unless told otherwise. `to_wire_dict` leaves the flag out of what crosses the
+  host/engine boundary. Forking copies only flagged files; others are referenced where they are.
+  Code that reads `graph.json` directly (migrations and scripts) resolves paths with `PathLocalizer`
+  from
+  [utils/project_paths.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/utils/project_paths.py).
+  Graphs saved before the flag hold absolute paths and no flag. On load, a file under `generate/`,
+  `process/` or `cache/` gets the flag, and if the project has moved it is rebased onto the current
+  folder. The next save writes the flag.
 - **Shared models** live in the engine's data root, apart from the cache:
 
   ```

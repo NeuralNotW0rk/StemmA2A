@@ -72,7 +72,7 @@ def unsized_assets(node: dict) -> Iterator[tuple[str, dict]]:
 
 
 def plan(
-    localize: Callable[[str], str],
+    localize: Callable[[str, bool | None], str],
     nodes: list[dict],
     hashers: dict[tuple[str, str], Hasher],
     verified: dict[tuple[str, str], int | None],
@@ -85,7 +85,7 @@ def plan(
     for node in nodes:
         label = node.get("name") or node.get("id")
         for key, asset in unsized_assets(node):
-            path = Path(localize(asset["path"]))
+            path = Path(localize(asset["path"], asset.get("project_relative")))
             if not path.exists():
                 print(f"  Skipping {label} {key}: {path} doesn't exist here")
                 continue

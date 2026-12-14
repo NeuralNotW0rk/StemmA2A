@@ -382,7 +382,7 @@ def recombine_evolution_task(
             child_node = Individual(
                 id=child_ind_id,
                 name=generate_slug(2),
-                file=Asset(path=str(child_genome_path), uid=child_ind_id, extension=".safetensors"),
+                file=Asset(path=str(child_genome_path), uid=child_ind_id, extension=".safetensors", project_relative=True),
                 base_model_id=model_id,
                 baseline_grating_id=baseline_grating_id,
                 generation=next_generation,

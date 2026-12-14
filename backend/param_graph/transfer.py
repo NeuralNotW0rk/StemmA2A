@@ -266,16 +266,20 @@ def _relative_to(path: Path, root: Path) -> Path | None:
 
 def _locate_internal_asset(asset: dict, source_root: Path) -> tuple[Path, Path] | None:
     """
-    For an asset stored inside the source project, returns (existing source file, path relative to
-    the project root), falling back to the project's CAS copy. Returns None for external assets,
-    which are referenced in place. Raises if an internal asset has no file.
+    For a file the source project owns (a project_relative asset), returns (existing source file,
+    path relative to the project root), falling back to the project's CAS copy. Returns None for
+    every other asset, which is referenced in place. Raises if an owned file is missing.
     """
+    if not asset.get('project_relative'):
+        return None
     path = Path(asset['path'])
     if not path.is_absolute():
         path = source_root / path
     relative = _relative_to(path, source_root)
     if relative is None:
-        return None
+        raise ValueError(
+            f"Asset '{asset['uid']}' is marked as a project file but '{path}' lies outside the project '{source_root}'."
+        )
     if path.exists():
         return path, relative
 

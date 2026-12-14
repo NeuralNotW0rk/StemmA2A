@@ -241,7 +241,8 @@ class Engine(ABC):
             "metadata": element.metadata
         } for element in grating._nodes]
 
-        asset = Asset(path=str(grating_path.resolve()), uid=grating_id, extension=".safetensors")
+        # data_root is the open project's folder (EngineProvider.set_data_root)
+        asset = Asset(path=str(grating_path.resolve()), uid=grating_id, extension=".safetensors", project_relative=True)
         grating_artifact = GratingArtifact(
             id=grating_id,
             name=name,

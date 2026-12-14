@@ -102,7 +102,8 @@ def save_artifact_asset(
             raise FileNotFoundError(f"Source asset file not found at '{temp_path}'")
 
     # Create a new asset object with the updated path
-    updated_asset = replace(asset_to_save, path=str(permanent_path))
+    # destination_dir is one of the project's own folders
+    updated_asset = asset_to_save.moved_to(str(permanent_path), project_relative=True)
 
     # Create a new artifact with the updated asset
     updated_artifact = replace(artifact, **{asset_name: updated_asset})
