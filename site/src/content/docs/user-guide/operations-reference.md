@@ -427,9 +427,9 @@ The individual to scatter from. Every offspring is a mutated copy of this parent
 
 How many offspring to make. Each is an independent random variation of the parent, so a larger count samples its neighborhood more thoroughly. An offspring identical to an individual already in the graph is discarded, so you can get fewer than N when Mutation Strength is very low.
 
-**Mutated Layers (% of the model's layers)** · number · default 95 · range 0.5–100.0
+**Mutated Layers (share of the model's layers, 0-1)** · number · default 0.95 · range 0.005–1.0
 
-Mutation picks whole layers, not individual weights. Each offspring gets exactly this share of the parent's active layers, picked at random, and every weight in a picked layer gets noise (Mutation Strength below); the other layers are copied unchanged. Every offspring changes the same number of layers; only which layers differs. The default of 95% changes nearly every layer, like the first scatters from a baseline; lower it to stay closer to the parent. The layer count depends on the grating (Stable Audio 3 Medium genomes have had 178 or 325). Every offspring gets at least one, so none is a plain copy of the parent. Each offspring records the resulting layer count in its context.
+Mutation picks whole layers, not individual weights. Each offspring gets exactly this share of the parent's active layers, picked at random, and every weight in a picked layer gets noise (Mutation Strength below); the other layers are copied unchanged. Every offspring changes the same number of layers; only which layers differs. The default of 0.95 changes nearly every layer, like the first scatters from a baseline; lower it to stay closer to the parent. The layer count depends on the grating (Stable Audio 3 Medium genomes have had 178 or 325). Every offspring gets at least one, so none is a plain copy of the parent. Each offspring records the resulting layer count in its context.
 
 **Mutation Strength (σ, in units of each layer's natural scale)** · number · default 0.1 · range 0.0–2.0
 
@@ -493,16 +493,16 @@ Fitness assumed for parents you haven't scored. Only Tournament selection uses f
 
 Chance that a pair of parents is actually crossed over. Otherwise the offspring is a copy of one parent, changed only by mutation. At 1.0 every offspring mixes two parents; lower values keep more offspring close to a single parent.
 
-**Mutated Layers (% of the model's layers)** · number · default 5 · range 0.0–100.0
+**Mutated Layers (share of the model's layers, 0-1)** · number · default 0.05 · range 0.0–1.0
 
-Mutation picks whole layers, not individual weights. After crossover, each offspring gets exactly this share of its active layers, picked at random, and every weight in a picked layer gets noise (Mutation Strength below); the other layers are copied unchanged. The layer count depends on the grating (Stable Audio 3 Medium genomes have had 178 or 325), so 5% is about 9 to 16. At 0, offspring differ from their parents only through crossover.
+Mutation picks whole layers, not individual weights. After crossover, each offspring gets exactly this share of its active layers, picked at random, and every weight in a picked layer gets noise (Mutation Strength below); the other layers are copied unchanged. The layer count depends on the grating (Stable Audio 3 Medium genomes have had 178 or 325), so 0.05 is about 9 to 16. At 0, offspring differ from their parents only through crossover.
 
 **Mutation Strength (σ, in units of each layer's natural scale)** · number · default 0.05 · range 0.0–2.0  
-*Greyed out when Mutated Layers (% of the model's layers) is 0.*
+*Greyed out when Mutated Layers (share of the model's layers, 0-1) is 0.*
 
 How much each layer picked for mutation changes. Gaussian noise with standard deviation σ is added to every weight of the layer, in units of the layer's natural weight scale, which is set from the layer's width, so the same σ moves wide and narrow layers comparably. A fresh layer's weights are about 0.6 in these units, so 0.05 is a small step.
 
-- *When Mutated Layers (% of the model's layers) is 0:* Greyed out at 0% Mutated Layers: no layer is perturbed, so the strength has nothing to scale.
+- *When Mutated Layers (share of the model's layers, 0-1) is 0:* Greyed out at Mutated Layers 0: no layer is perturbed, so the strength has nothing to scale.
 
 **Auto-Generate Exemplars** · on/off · default on
 

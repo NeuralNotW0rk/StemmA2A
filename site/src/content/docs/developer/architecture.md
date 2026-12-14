@@ -196,12 +196,12 @@ evolutionary operators come from the sibling `neutral-selection` library.
   The genes are picked by either `mutated_fraction`, which picks exactly
   `round(fraction × active genes)` genes uniformly at random, or a fixed per-gene `mutation_rate`
   (kept for API callers), which changes a random number of genes.
-  Both scatter and recombine forms set `mutated_percent` (0–100; default 95 for scatter, 5 for
-  recombine), and
-  `resolve_mutation_amount` in `lora_genome.py` turns it into a fraction for both operations. The old
-  `mutated_layers` (an expected count) is rejected with an error. Scatter also sets
+  Both scatter and recombine forms set `mutated_fraction` (0–1; default 0.95 for scatter, 0.05 for
+  recombine), and `resolve_mutation_amount` in `lora_genome.py` resolves it for both operations. The
+  retired `mutated_layers` (an expected count) and `mutated_percent` (the same share as 0–100) are
+  rejected with an error that names the replacement. Scatter also sets
   `min_mutated_layers=1`, so every scatter child differs from its parent; recombine leaves the floor at
-  0. Each scatter child records `mutated_percent`, the resolved `mutated_layers` count and
+  0. Each scatter child records `mutated_fraction`, the resolved `mutated_layers` count and
   `active_layers` in its `scatter_operation` context. Mutation never switches genes
   on or off, and genes that are already off are left unchanged. (A random on/off toggle was removed
   in November 2026 because it did little in short lineages; `activation` stays in the genome so

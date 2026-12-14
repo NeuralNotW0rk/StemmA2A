@@ -347,18 +347,22 @@ class TestLoRAEvolution(unittest.TestCase):
             get_lora_mutation_strategy(mutation_rate=0.5).mutated_layer_count(10)
 
     def test_resolve_mutation_amount(self) -> None:
-        """Verify mutated_percent converts to a fraction, defaults apply, and mutated_layers is rejected."""
-        from evolution.lora_genome import resolve_mutation_amount, DEFAULT_MUTATED_PERCENT
-        self.assertEqual(resolve_mutation_amount({"mutated_percent": 10.0}), (None, 0.1))
+        """Verify mutated_fraction passes through, defaults apply, and the retired settings are rejected."""
+        from evolution.lora_genome import resolve_mutation_amount, DEFAULT_MUTATED_FRACTION
+        self.assertEqual(resolve_mutation_amount({"mutated_fraction": 0.1}), (None, 0.1))
         self.assertEqual(resolve_mutation_amount({"mutation_rate": 0.3}), (0.3, None))
-        self.assertEqual(resolve_mutation_amount({}), (None, DEFAULT_MUTATED_PERCENT / 100.0))
-        self.assertEqual(resolve_mutation_amount({}, default_percent=95.0), (None, 0.95))
+        self.assertEqual(resolve_mutation_amount({}), (None, DEFAULT_MUTATED_FRACTION))
+        self.assertEqual(resolve_mutation_amount({}, default_fraction=0.95), (None, 0.95))
         with self.assertRaisesRegex(ValueError, "not both"):
-            resolve_mutation_amount({"mutation_rate": 0.3, "mutated_percent": 10.0})
-        with self.assertRaisesRegex(ValueError, "replaced by mutated_percent"):
+            resolve_mutation_amount({"mutation_rate": 0.3, "mutated_fraction": 0.1})
+        with self.assertRaisesRegex(ValueError, "replaced by mutated_fraction"):
             resolve_mutation_amount({"mutated_layers": 2.0})
-        with self.assertRaises(ValueError):
-            resolve_mutation_amount({"mutated_percent": 150.0})
+        # A percentage from an old caller fails, naming the fraction to send instead
+        with self.assertRaisesRegex(ValueError, r"replaced by mutated_fraction.*send 0\.05 for 5"):
+            resolve_mutation_amount({"mutated_percent": 5.0})
+        for out_of_range in (1.5, -0.1):
+            with self.assertRaises(ValueError):
+                resolve_mutation_amount({"mutated_fraction": out_of_range})
 
     def test_min_mutated_layers_floor(self) -> None:
         """Verify min_mutated_layers raises the pick count to the floor, uses only active genes, and caps at the eligible count."""
@@ -1260,7 +1264,7 @@ class TestLoRAEvolution(unittest.TestCase):
                 parent_ids=[parent_uid],
                 offspring_size=8,
                 noise_scale=0.1,
-                mutated_percent=1.0,
+                mutated_fraction=0.01,
                 generation_context={},
                 param_graph=g,
                 local_jobs=local_jobs,
@@ -1268,14 +1272,14 @@ class TestLoRAEvolution(unittest.TestCase):
             )
             self.assertEqual(local_jobs["mask_job"]["status"], "completed")
             child_ids = local_jobs["mask_job"]["result"]["individual_ids"]
-            # 1% of 16 layers rounds to 0; the one-layer floor means no child is a copy, so none is discarded
+            # 0.01 of 16 layers rounds to 0; the one-layer floor means no child is a copy, so none is discarded
             self.assertEqual(len(child_ids), 8)
 
             parent_genes = {gene.address: gene for gene in genome}
             for child_id in child_ids:
                 child = g.get_element(child_id)
                 scatter_ctx = child.context["scatter_operation"]
-                self.assertEqual(scatter_ctx["mutated_percent"], 1.0)
+                self.assertEqual(scatter_ctx["mutated_fraction"], 0.01)
                 self.assertEqual(scatter_ctx["mutated_layers"], 1)
                 self.assertEqual(scatter_ctx["active_layers"], layer_count)
                 self.assertIsNone(scatter_ctx["mutation_rate"])
@@ -1288,7 +1292,7 @@ class TestLoRAEvolution(unittest.TestCase):
             shutil.rmtree(tmp_dir)
 
     def test_scatter_dispatch_rejects_rate_and_layers_together(self) -> None:
-        """Verify scatter returns 400 when both mutation_rate and mutated_percent are given."""
+        """Verify scatter returns 400 when both mutation_rate and mutated_fraction are given."""
         import asyncio
         from unittest.mock import patch
         from operations.evolution.scatter import dispatch_scatter_operation
@@ -1299,7 +1303,7 @@ class TestLoRAEvolution(unittest.TestCase):
             "operations.evolution.scatter.extract_individual_parent_ids", return_value=["parent_a"]
         ):
             body, status = asyncio.run(dispatch_scatter_operation(
-                {"parents": ["parent_a"], "mutation_rate": 0.5, "mutated_percent": 2.0},
+                {"parents": ["parent_a"], "mutation_rate": 0.5, "mutated_fraction": 0.02},
                 param_graph=graph,
                 engine_provider=MagicMock(),
             ))

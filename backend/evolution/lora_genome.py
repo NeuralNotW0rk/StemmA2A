@@ -293,36 +293,49 @@ def get_lora_mutation_strategy(
     )
 
 
-# Percentage of active layers perturbed per offspring when neither mutation_rate nor mutated_percent is given
-DEFAULT_MUTATED_PERCENT = 5.0
+# Share of active layers perturbed per offspring when neither mutation_rate nor mutated_fraction is given
+DEFAULT_MUTATED_FRACTION = 0.05
+
+
+def reject_retired_mutation_keys(mutation_cfg: dict[str, Any]) -> None:
+    """
+    Raises for mutation settings that were replaced by mutated_fraction, so an old caller learns what
+    to send instead of having its setting silently ignored.
+    """
+    if mutation_cfg.get("mutated_layers") is not None:
+        raise ValueError(
+            "mutated_layers (an expected layer count) was replaced by mutated_fraction "
+            "(the share of active layers changed per offspring, 0-1)."
+        )
+    if mutation_cfg.get("mutated_percent") is not None:
+        raise ValueError(
+            "mutated_percent (0-100) was replaced by mutated_fraction, the same share as a 0-1 fraction: "
+            f"send {float(mutation_cfg['mutated_percent']) / 100.0:g} for {mutation_cfg['mutated_percent']}%."
+        )
 
 
 def resolve_mutation_amount(
     mutation_cfg: dict[str, Any],
-    default_percent: float = DEFAULT_MUTATED_PERCENT,
+    default_fraction: float = DEFAULT_MUTATED_FRACTION,
 ) -> tuple[Optional[float], Optional[float]]:
     """
     Returns (mutation_rate, mutated_fraction) from a mutation config, exactly one of them set.
-    mutated_percent (share of active layers changed per offspring, 0-100) is the form's setting for
-    Scatter and Recombine, returned as a 0-1 fraction; mutation_rate (a fixed per-layer probability) is
-    still accepted from API callers. Giving both is an error, and giving neither uses default_percent.
-    The retired mutated_layers (an expected count) is rejected.
+    mutated_fraction (share of active layers changed per offspring, 0-1) is the form's setting for
+    Scatter and Recombine; mutation_rate (a fixed per-layer probability) is still accepted from API
+    callers. Giving both is an error, and giving neither uses default_fraction. The retired
+    mutated_layers and mutated_percent are rejected.
     """
-    if mutation_cfg.get("mutated_layers") is not None:
-        raise ValueError(
-            "mutated_layers (an expected layer count) was replaced by mutated_percent "
-            "(the share of active layers changed per offspring, 0-100)."
-        )
+    reject_retired_mutation_keys(mutation_cfg)
     rate = mutation_cfg.get("mutation_rate")
-    percent = mutation_cfg.get("mutated_percent")
-    if rate is not None and percent is not None:
-        raise ValueError("Pass either mutation_rate or mutated_percent, not both.")
+    fraction = mutation_cfg.get("mutated_fraction")
+    if rate is not None and fraction is not None:
+        raise ValueError("Pass either mutation_rate or mutated_fraction, not both.")
     if rate is not None:
         return float(rate), None
-    percent = float(percent) if percent is not None else float(default_percent)
-    if not (0.0 <= percent <= 100.0):
-        raise ValueError(f"mutated_percent must be between 0 and 100, got {percent}.")
-    return None, percent / 100.0
+    fraction = float(fraction) if fraction is not None else float(default_fraction)
+    if not (0.0 <= fraction <= 1.0):
+        raise ValueError(f"mutated_fraction must be between 0 and 1, got {fraction}.")
+    return None, fraction
 
 
 # --- LoRA Crossover / Recombination Operators ---
