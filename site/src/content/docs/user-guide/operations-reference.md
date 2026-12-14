@@ -302,10 +302,11 @@ How many steps the inversion takes. Generation from the latent reuses this count
 - *When the model is a K-diffusion model:* How many steps the inversion takes from Sigma Min to Sigma Max. More steps trace the audio more precisely, so the latent reproduces it more faithfully, at proportionally more time. Generation from the latent reuses this count.
 - *When the model is a rectified-flow model:* How many steps the inversion takes from clean audio to noise. 30 to 50 usually reproduce well and up to 200 is most faithful; fewer steps give a looser latent that suits style transfer. Generation from the latent reuses this count.
 
-**Inversion Strength** · number · default 1  
-*Shown only when the model is a K-diffusion model.*
+**Inversion Strength** · number · default 1
 
 How far toward pure noise to invert, as a fraction of Steps. At 1 the audio is traced all the way to Sigma Max, which leaves the most room for a new prompt to change it. Lower values stop partway, so generating from the latent keeps more of the source and only remakes finer detail.
+
+- *When the model is a rectified-flow model:* How far toward pure noise to invert, as a fraction of Steps. At 1 the audio is traced all the way to noise, which leaves the most room for a new prompt to change it. Lower values stop partway, so generating from the latent keeps more of the source and only remakes finer detail; a noise-adding sampler such as Ping-pong then varies only that detail from seed to seed.
 
 **Seconds Start** · number · default 0
 

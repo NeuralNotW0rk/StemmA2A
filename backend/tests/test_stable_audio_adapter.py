@@ -248,6 +248,11 @@ class TestStableAudioLatentGeneration(unittest.TestCase):
 
         def fake_original_sample_diffusion(*args: object, **kwargs: object) -> torch.Tensor:
             recorded.update(kwargs)
+            if diffusion_objective in ("rectified_flow", "rf_denoiser"):
+                # What 0.0.20's sample_diffusion does for RF objectives before handing off to the sampler
+                recorded["rf_sigmas"] = sat_samp.build_schedule(
+                    steps=kwargs["steps"], sigma_max=kwargs["sigma_max"], include_endpoint=True, device="cpu"
+                )
             if route_through_sample_k:
                 # What 0.0.20's sample_diffusion does for v + k-diffusion samplers
                 sat_samp.sample_k(
@@ -354,6 +359,79 @@ class TestStableAudioLatentGeneration(unittest.TestCase):
                     inversion_unconditional=True, inversion_cfg_scale=2.0, inversion_gamma=0.0,
                 )
 
+    def test_partial_rf_inversion_stops_on_the_full_grid(self) -> None:
+        import torch
+        from types import SimpleNamespace
+        from utils.audio import save_audio
+        from engine.model_adapters.stable_audio_adapter import _rf_invert, _rf_inversion_timesteps
+
+        class ToyDiT(torch.nn.Module):
+            def __init__(self) -> None:
+                super().__init__()
+                self.weight = torch.nn.Parameter(torch.ones(1))
+                self.times: list[float] = []
+                self.kwargs: dict = {}
+
+            def forward(self, x: torch.Tensor, t: torch.Tensor, **kwargs: object) -> torch.Tensor:
+                self.times.append(t[0].item())
+                self.kwargs = kwargs
+                return 0.5 * x + t.view(-1, 1, 1)
+
+        clean = torch.randn(1, 4, 8)
+        adapter = self._bare_adapter("rectified_flow")
+        adapter.model.mask_padding_attention = False
+        adapter.model.use_effective_length_for_schedule = False
+        adapter.model.pretransform.encode.return_value = clean
+        adapter.model.conditioner.return_value = {}
+        adapter.model.get_conditioning_inputs.return_value = {}
+        dit = ToyDiT()
+        adapter.model.model = dit
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source_path = Path(tmp) / "source.wav"
+            save_audio(torch.zeros(2, 4410), source_path, 44100)
+            source = SimpleNamespace(id="source", file=SimpleNamespace(path=str(source_path)))
+            artifact, latent = adapter.invert(
+                source_audio_element=source, steps=10, seconds_total=0.1, seed=3,
+                sampler_category="rectified_flow", inversion_strength=0.45, inversion_gamma=0.2,
+                inversion_unconditional=True, inversion_cfg_scale=1.0,
+            )
+
+        meta = artifact.context["inversion_metadata"]
+        self.assertEqual(meta["stop_step_index"], 4)
+        self.assertEqual(meta["inversion_steps"], 10)
+        grid = _rf_inversion_timesteps(10, "cpu")
+        # Four steps along the start of the full grid, not a grid squeezed into 0..0.45
+        self.assertEqual(len(dit.times), 4)
+        self.assertTrue(torch.allclose(torch.tensor(dit.times), grid[:4]))
+        self.assertEqual(dit.kwargs["cfg_dropout_prob"], 1.0)
+        self.assertEqual(dit.kwargs["cfg_scale"], 1.0)
+
+        torch.manual_seed(3)
+        target_noise = torch.randn_like(clean)
+        expected = _rf_invert(lambda x, t, **kw: 0.5 * x + t.view(-1, 1, 1), clean, target_noise, grid[:5], 0.2)
+        self.assertTrue(torch.allclose(latent, expected))
+
+    def test_inversion_strength_outside_zero_to_one_is_rejected(self) -> None:
+        import torch
+        from types import SimpleNamespace
+        from utils.audio import save_audio
+
+        for category, objective in (("rectified_flow", "rectified_flow"), ("k_diffusion", "v")):
+            adapter = self._bare_adapter(objective)
+            adapter.model.mask_padding_attention = False
+            adapter.model.use_effective_length_for_schedule = False
+            adapter.model.pretransform.encode.return_value = torch.randn(1, 4, 8)
+            with tempfile.TemporaryDirectory() as tmp:
+                source_path = Path(tmp) / "source.wav"
+                save_audio(torch.zeros(2, 4410), source_path, 44100)
+                source = SimpleNamespace(id="source", file=SimpleNamespace(path=str(source_path)))
+                with self.subTest(category=category), self.assertRaisesRegex(ValueError, "between 0 and 1"):
+                    adapter.invert(
+                        source_audio_element=source, steps=10, seconds_total=0.1,
+                        sampler_category=category, inversion_strength=1.5,
+                    )
+
     def test_v_model_keeps_its_sigma_range(self) -> None:
         recorded = self._generate_from_latent("v", {
             "algorithm": "euler_ode_inversion", "inversion_steps": 50, "stop_step_index": 50,
@@ -362,13 +440,39 @@ class TestStableAudioLatentGeneration(unittest.TestCase):
         self.assertEqual(recorded["sigma_max"], 500.0)
         self.assertNotIn("init_noise_level", recorded)
 
-    def test_rf_model_starts_at_inversion_strength(self) -> None:
+    def test_partial_rf_inversion_resumes_from_its_stop_time(self) -> None:
+        import torch
+        from engine.model_adapters.stable_audio_adapter import _rf_inversion_timesteps
+
+        latent = torch.randn(1, 64, 8)
+        recorded = self._generate_from_latent("rectified_flow", {
+            "algorithm": "native_rf_inversion", "inversion_steps": 50, "stop_step_index": 20,
+            "inversion_strength": 0.4, "sigma_min": 0.0, "sigma_max": 1.0,
+        }, latent=latent)
+
+        grid = _rf_inversion_timesteps(50, "cpu")
+        sigmas = recorded["rf_sigmas"]
+        self.assertEqual(len(sigmas), 21)
+        self.assertTrue(torch.allclose(sigmas, grid[:21].flip(0)))
+        self.assertEqual(sigmas[-1].item(), 0.0)
+        # The sampler starts from the latent itself, unblended
+        self.assertTrue(torch.equal(recorded["noise"], latent))
+        self.assertIsNone(recorded["init_data"])
+
+    def test_full_rf_latent_ignores_a_stray_strength(self) -> None:
+        # RF latents inverted before strength applied to them always went all the way, whatever
+        # Inversion Strength the hidden form field recorded
+        import torch
+        from engine.model_adapters.stable_audio_adapter import _rf_inversion_timesteps
+
         recorded = self._generate_from_latent("rectified_flow", {
             "algorithm": "native_rf_inversion", "inversion_steps": 50, "stop_step_index": 50,
             "inversion_strength": 0.8, "sigma_min": 0.0, "sigma_max": 1.0,
         })
-        self.assertEqual(recorded["sigma_max"], 0.8)
-        self.assertEqual(recorded["init_noise_level"], 0.8)
+        sigmas = recorded["rf_sigmas"]
+        self.assertEqual(sigmas[0].item(), 1.0)
+        self.assertTrue(torch.allclose(sigmas, _rf_inversion_timesteps(50, "cpu").flip(0)))
+        self.assertNotIn("init_noise_level", recorded)
 
     def test_unconditional_latent_keeps_the_generation_prompt(self) -> None:
         # CFG dropout at cfg 1 would zero the prompt, so an unconditional inversion must not carry over
@@ -424,6 +528,62 @@ class TestInvertedLatentSchedule(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             _inverted_latent_sigmas(50, 51, 0.3, 500.0, "cpu")
+
+    def test_rf_schedule_retraces_the_inversion_grid(self) -> None:
+        from engine.model_adapters.stable_audio_adapter import (
+            _rf_inversion_timesteps, _rf_inverted_latent_timesteps,
+        )
+
+        grid = _rf_inversion_timesteps(50, "cpu")
+        self.assertEqual(grid[0].item(), 0.0)
+        self.assertEqual(grid[-1].item(), 1.0)
+        self.assertTrue(bool((grid[1:] > grid[:-1]).all()))
+        for stop in (0, 1, 20, 50):
+            times = _rf_inverted_latent_timesteps(50, stop, "cpu")
+            self.assertEqual(len(times), stop + 1)
+            self.assertEqual(times[0].item(), grid[stop].item())
+            self.assertEqual(times[-1].item(), 0.0)
+        with self.assertRaises(ValueError):
+            _rf_inverted_latent_timesteps(50, 51, "cpu")
+
+    def test_full_rf_inversion_matches_upstream(self) -> None:
+        import torch
+        import stable_audio_tools.inference.inversion as sat_inv
+        from engine.model_adapters.stable_audio_adapter import _rf_invert, _rf_inversion_timesteps
+
+        def toy_model(x: torch.Tensor, t: torch.Tensor, **kwargs: object) -> torch.Tensor:
+            return 0.5 * x + t.view(-1, 1, 1)
+
+        clean = torch.randn(1, 4, 8)
+        noise = torch.randn(1, 4, 8)
+        upstream = sat_inv.invert_audio(
+            toy_model, clean, noise=noise, device="cpu",
+            inversion_params={"inversion_steps": 30, "inversion_gamma": 0.3, "inversion_sigma_max": 1.0},
+        )
+        ours = _rf_invert(toy_model, clean, noise, _rf_inversion_timesteps(30, "cpu"), 0.3)
+        self.assertTrue(torch.allclose(ours, upstream, atol=1e-5))
+
+    def test_partial_rf_inversion_round_trips(self) -> None:
+        # With a velocity field that doesn't depend on the state, an Euler inversion followed by Euler
+        # sampling is exact, so any mismatch between where inversion stops and generation starts shows up
+        import torch
+        from stable_audio_tools.inference.sampling import sample_discrete_euler
+        from engine.model_adapters.stable_audio_adapter import (
+            _rf_invert, _rf_inversion_timesteps, _rf_inverted_latent_timesteps,
+        )
+
+        velocity = torch.randn(1, 4, 8)
+
+        def constant_model(x: torch.Tensor, t: torch.Tensor, **kwargs: object) -> torch.Tensor:
+            return velocity.expand_as(x)
+
+        clean = torch.randn(1, 4, 8)
+        latent = _rf_invert(constant_model, clean, torch.zeros_like(clean), _rf_inversion_timesteps(20, "cpu")[:9], 0.0)
+        restored = sample_discrete_euler(
+            constant_model, latent, _rf_inverted_latent_timesteps(20, 8, "cpu"), disable_tqdm=True
+        )
+        self.assertTrue(torch.allclose(restored, clean, atol=1e-5))
+        self.assertFalse(torch.allclose(latent, clean))
 
     def test_legacy_latents_restore_only_at_full_strength(self) -> None:
         import torch

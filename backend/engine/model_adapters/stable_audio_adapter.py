@@ -165,6 +165,70 @@ def _restore_inverted_latent_scale(
     )
 
 
+def _inversion_stop_step(steps: int, inversion_strength: float) -> int:
+    """
+    How many of the inversion's steps to take: the fraction inversion_strength of steps, rounded down.
+    """
+    if not 0.0 <= inversion_strength <= 1.0:
+        raise ValueError(f"Inversion Strength must be between 0 and 1, got {inversion_strength}.")
+    return int(steps * inversion_strength)
+
+
+def _rf_inversion_timesteps(steps: int, device: torch.device | str) -> torch.Tensor:
+    """
+    The ascending time grid, from 0 (data) to 1 (noise), that an RF inversion walks.
+
+    This is upstream invert_audio's logSNR-linear schedule at its full inversion_sigma_max of 1. A partial
+    inversion walks only the start of this grid rather than compressing the grid into a shorter range,
+    so it really stops at a lower noise level and generation can retrace the same grid back down.
+    """
+    if steps < 1:
+        raise ValueError(f"RF inversion needs at least 1 step, got {steps}.")
+    logsnr = torch.linspace(-6.0, 2.0, steps + 1, device=device)
+    t = torch.sigmoid(-logsnr).flip(0)
+    t[0] = 0.0
+    t[-1] = 1.0
+    return t
+
+
+def _rf_inverted_latent_timesteps(steps: int, stop_step: int, device: torch.device | str) -> torch.Tensor:
+    """
+    The descending time schedule that retraces an RF inversion back to clean data: the inversion grid
+    from index stop_step, the noise level the inversion stopped at, down to 0.
+    """
+    if not 0 <= stop_step <= steps:
+        raise ValueError(f"Inversion stop_step_index {stop_step} is outside 0..{steps}.")
+    return _rf_inversion_timesteps(steps, device)[: stop_step + 1].flip(0)
+
+
+def _rf_invert(
+    model: torch.nn.Module,
+    clean_latent: torch.Tensor,
+    target_noise: torch.Tensor,
+    timesteps: torch.Tensor,
+    gamma: float,
+    **model_kwargs: object,
+) -> torch.Tensor:
+    """
+    Integrates the RF-Inversion ODE (Rout et al., arXiv:2410.10792) along timesteps, from clean_latent
+    toward noise. This is the loop of upstream invert_audio, run over a given grid so it can stop partway.
+
+    Each step blends the model's own velocity with a pull toward target_noise; gamma is the blend, from
+    0 (the model alone) to 1 (straight to target_noise). Like upstream, the pull omits the paper's
+    1 / (1 - t) factor, which made the values explode.
+    """
+    y_t = clean_latent
+    for i in tqdm(range(len(timesteps) - 1), desc="RF Inversion"):
+        raise_if_cancelled()
+        t_curr = timesteps[i].item()
+        t_curr_tensor = torch.full((y_t.shape[0],), t_curr, device=y_t.device, dtype=y_t.dtype)
+        model_velocity = model(y_t, t_curr_tensor, **model_kwargs)
+        noise_velocity = target_noise - y_t
+        velocity = model_velocity + gamma * (noise_velocity - model_velocity)
+        y_t = y_t + velocity * (timesteps[i + 1].item() - t_curr)
+    return y_t
+
+
 def _compute_stable_audio_uid(file_path: str, uid_generator) -> str:
     abs_path = os.path.abspath(file_path)
     if not os.path.exists(abs_path):
@@ -605,8 +669,7 @@ class StableAudioAdapter(ModelAdapter):
             import stable_audio_tools.inference.generation as sat_gen
             import stable_audio_tools.inference.sampling as sat_samp
             import k_diffusion.sampling as k_samp
-            import math
-            
+
             original_sample_k = sat_samp.sample_k
             original_sample_diffusion = sat_samp.sample_diffusion
             original_build_schedule = sat_samp.build_schedule
@@ -678,38 +741,23 @@ class StableAudioAdapter(ModelAdapter):
                         inner_args[1] = custom_noise
                     else:
                         inner_kwargs["noise"] = custom_noise
-                        
-                    inversion_strength = inversion_meta.get("inversion_strength", 1.0)
-                    inner_kwargs["init_noise_level"] = inversion_strength
-                    inner_kwargs["sigma_max"] = inversion_strength
-                    
-                    # Clear init_data to prevent any blending (start directly from inverted latent)
+
+                    # Start directly from the inverted latent, without blending in init_data. The noise
+                    # level it starts at comes from the schedule build_schedule returns below.
                     inner_kwargs["init_data"] = None
-                    print(f"DEBUG: Injected custom noise of shape {custom_noise.shape}, sigma_max={inversion_strength}")
-                    
+                    print(f"DEBUG: Injected custom noise of shape {custom_noise.shape}")
+
                 return original_sample_diffusion(*inner_args, **inner_kwargs)
 
-            # Patch build_schedule to return the exact flipped schedule used during inversion (RF models only;
+            # Patch build_schedule to retrace the inversion's own grid from where it stopped (RF models only;
             # v-ddim also calls build_schedule, and an RF logSNR schedule is wrong for it)
             def patched_build_schedule(*inner_args, **inner_kwargs):
                 if is_rf_objective and init_latent_tensor is not None and inversion_meta is not None:
-                    print("DEBUG: patched_build_schedule triggered!")
-                    
-                    # Extract steps (can be positional at index 0, or keyword 'steps')
-                    sched_steps = inner_args[0] if len(inner_args) > 0 else inner_kwargs.get("steps", steps)
-                    
-                    inversion_strength = inversion_meta.get("inversion_strength", 1.0)
-                    inversion_steps = inversion_meta.get("inversion_steps", sched_steps)
-                    
-                    logsnr_max = math.log(((1 - inversion_strength) / inversion_strength) + 1e-6) if inversion_strength < 1.0 else -6.0
-                    logsnr = torch.linspace(logsnr_max, 2.0, inversion_steps + 1, device=self.device)
-                    t_inv = torch.sigmoid(-logsnr)
-                    t_inv = t_inv.flip(0)
-                    t_inv[0] = 0.0
-                    t_inv[-1] = 1.0
-                    
-                    generation_sigmas = t_inv.flip(0)
-                    print(f"DEBUG: Overrode sigmas schedule to start at {generation_sigmas[0].item()} and end at {generation_sigmas[-1].item()}")
+                    generation_sigmas = _rf_inverted_latent_timesteps(
+                        inversion_meta["inversion_steps"], inversion_meta["stop_step_index"], self.device
+                    )
+                    print(f"DEBUG: Sampling inverted latent from t {generation_sigmas[0].item():.4f} "
+                          f"over {len(generation_sigmas) - 1} steps")
                     return generation_sigmas
                     
                 return original_build_schedule(*inner_args, **inner_kwargs)
@@ -870,10 +918,9 @@ class StableAudioAdapter(ModelAdapter):
 
         sampler_category = self._sampler_category(kwargs)
 
+        stop_step = _inversion_stop_step(steps, inversion_strength)
+
         if sampler_category == "rectified_flow":
-            import stable_audio_tools.inference.inversion as sat_inv
-            import copy
-            
             inversion_gamma = kwargs.get("inversion_gamma", 0.3)
             inversion_unconditional = kwargs.get("inversion_unconditional", True)
             inversion_cfg_scale = kwargs.get("inversion_cfg_scale", 1.0)
@@ -884,14 +931,6 @@ class StableAudioAdapter(ModelAdapter):
                     f"Unconditional inversion needs Inversion CFG Scale 1, got {inversion_cfg_scale}: "
                     "at any other scale the model conditions on the prompt."
                 )
-            
-            inversion_params = {
-                "inversion_steps": steps,
-                "inversion_gamma": inversion_gamma,
-                "inversion_unconditional": inversion_unconditional,
-                "inversion_sigma_max": 1.0,
-                "inversion_cfg_scale": inversion_cfg_scale,
-            }
             
             with torch.no_grad():
                 # Modify the conditioning for inversion
@@ -937,24 +976,21 @@ class StableAudioAdapter(ModelAdapter):
 
                 torch.manual_seed(kwargs.get("seed", 0))
                 inversion_noise = torch.randn_like(init_latents)
-                
-                # Perform native RF Inversion using invert_audio
-                current_latents = sat_inv.invert_audio(
-                    model=model.model,
-                    waveform_latent=init_latents,
-                    noise=inversion_noise,
-                    inversion_params=inversion_params,
-                    device=self.device,
-                    cfg_dropout_prob=cfg_dropout_prob,
+
+                # Walk the full-strength grid only as far as Inversion Strength asks, so the latent
+                # sits at that grid point's noise level and generation retraces the rest
+                timesteps = _rf_inversion_timesteps(steps, self.device)[: stop_step + 1]
+                current_latents = _rf_invert(
+                    model.model, init_latents.to(self.device), inversion_noise, timesteps,
+                    inversion_gamma, cfg_scale=inversion_cfg_scale, cfg_dropout_prob=cfg_dropout_prob,
                     **inversion_conditioning_inputs
                 )
-                
+
             latent_tensor = current_latents
-            
+
             # Setup metadata properties
             algorithm = "native_rf_inversion"
             sampler = "invert_audio"
-            stop_step = steps
             sigma_min = 0.0
             sigma_max = 1.0
             
@@ -1010,8 +1046,6 @@ class StableAudioAdapter(ModelAdapter):
             # Build Continuous Sigmas Grid for Inversion (min to max)
             sigmas = get_sigmas_karras(steps + 1, sigma_min, sigma_max, device=self.device)[:-1].flip(0)
 
-            stop_step = int(steps * inversion_strength)
-            
             # Start at sigma_min by injecting the true noise floor
             torch.manual_seed(kwargs.get("seed", 0))
             current_latents = init_latents + torch.randn_like(init_latents) * sigma_min
