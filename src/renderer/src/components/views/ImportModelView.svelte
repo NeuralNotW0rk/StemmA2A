@@ -544,14 +544,6 @@
     gap: 0.375rem;
   }
 
-  .instructions-card code {
-    background-color: var(--color-control);
-    padding: 0.125rem 0.25rem;
-    border-radius: 0.25rem;
-    font-family: monospace;
-    font-size: 0.8rem;
-  }
-
   .switch-btn {
     background-color: var(--color-primary);
     color: var(--color-text-on-accent);

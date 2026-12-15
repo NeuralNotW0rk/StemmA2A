@@ -72,6 +72,20 @@
     }
   ]
 
+  const TIPS = {
+    model:
+      'The model this grating bends. Bending changes what a layer outputs while the model generates; the model itself is never altered. The new grating is bound to this model and only works with it.',
+    name: "Name shown on the grating's node. Left empty, the grating is named after its layer and kernel, for example 'conv1.conv [erode]'.",
+    layer:
+      'The layer whose output the kernel changes. In image models, earlier layers tend to shape broad structure and later layers finer detail. Erode, Dilate, Scale, Rotate and Translate need a layer with 2D spatial output, such as a convolution in an image model.',
+    kernel:
+      "How the layer's output is changed. Kernels the selected layer can't take are disabled. Amounts are set in Generate.",
+    clustering:
+      "Groups the layer's channels by how they respond, so the grating can bend one group instead of the whole layer. It runs a few test generations, learns a profile of each channel and sorts the channels with k-means, which makes creating the grating slower. Pick a cluster in Generate.",
+    clusters:
+      "How many groups to sort the layer's channels into. More clusters give smaller, more specific groups; fewer give broader ones. Each cluster can be targeted on its own in Generate. Greyed out until Precompute Feature Clustering is on."
+  } as const
+
   let { modelElement, onclose, onrefresh, onError }: {
     modelElement: NodeData | null
     onclose: () => void
@@ -173,20 +187,6 @@ ${selectedKernel.label.split(' (')[0]}: ${selectedKernel.description}`
   import { addJob, pollJobStatus } from '../../utils/job-management'
 
   // Shown in the tip view while each field is hovered or focused
-  const TIPS = {
-    model:
-      'The model this grating bends. Bending changes what a layer outputs while the model generates; the model itself is never altered. The new grating is bound to this model and only works with it.',
-    name: "Name shown on the grating's node. Left empty, the grating is named after its layer and kernel, for example 'conv1.conv [erode]'.",
-    layer:
-      'The layer whose output the kernel changes. In image models, earlier layers tend to shape broad structure and later layers finer detail. Erode, Dilate, Scale, Rotate and Translate need a layer with 2D spatial output, such as a convolution in an image model.',
-    kernel:
-      "How the layer's output is changed. Kernels the selected layer can't take are disabled. Amounts are set in Generate.",
-    clustering:
-      "Groups the layer's channels by how they respond, so the grating can bend one group instead of the whole layer. It runs a few test generations, learns a profile of each channel and sorts the channels with k-means, which makes creating the grating slower. Pick a cluster in Generate.",
-    clusters:
-      "How many groups to sort the layer's channels into. More clusters give smaller, more specific groups; fewer give broader ones. Each cluster can be targeted on its own in Generate. Greyed out until Precompute Feature Clustering is on."
-  } as const
-
   async function createGrating(): Promise<void> {
     if (!isFormValid || !selectedModel) return
 

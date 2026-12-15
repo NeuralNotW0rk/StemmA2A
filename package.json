@@ -13,7 +13,7 @@
     "format": "prettier --plugin prettier-plugin-svelte --write .",
     "lint": "eslint --cache .",
     "typecheck:node": "tsc --noEmit -p tsconfig.node.json --composite false",
-    "svelte-check": "svelte-check --tsconfig ./tsconfig.json",
+    "svelte-check": "svelte-check --tsconfig ./tsconfig.web.json",
     "typecheck": "npm run typecheck:node && npm run svelte-check",
     "test:frontend": "npm run typecheck",
     "test:backend": "powershell -ExecutionPolicy Bypass -Command \"Set-Location backend; .\\.venv\\Scripts\\python.exe -m unittest discover -s tests\"",

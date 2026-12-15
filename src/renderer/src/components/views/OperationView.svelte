@@ -13,7 +13,8 @@
     initiatorNodeStore,
     selectedOperation,
     contextStore,
-    cyInstanceStore
+    cyInstanceStore,
+    type GraphElement
   } from '../../utils/stores'
   import { startExecution } from '../../utils/execution'
   import { engineUnavailableReason, runsOnEngine } from '../../utils/engine-connection'
@@ -244,8 +245,8 @@
     const node = $initiatorNodeStore
     const selected: string[] = Array.isArray(node?.selectedNodes)
       ? node.selectedNodes
-          .filter((n: NodeData) => n?.type === 'individual')
-          .map((n: NodeData) => n.id)
+          .filter((n: GraphElement): boolean => n?.type === 'individual')
+          .map((n: GraphElement): string => n.id)
       : []
     untrack(() => loadExemplarPresets(selected.length > 0 ? selected : [node.id]))
   })

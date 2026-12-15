@@ -32,7 +32,6 @@
   import {
     jobStore,
     addJob,
-    updateJob,
     pollJobStatus,
     clearDismissableJobs,
     cancelAllJobs
@@ -70,7 +69,6 @@
   let selectedElementData: ElementData | null = $state(null)
   let actionPanelView: ActionPanelView = $state('none')
   let activeModelElement: any = $state(null)
-  let activeAudioElement: ElementData | null = $state(null)
   let panelMessage: PanelMessage | null = $state(null)
   let allOperations: any[] = $state([])
   let engineState: EngineState | null = $state(null)
@@ -316,7 +314,6 @@
     contextStore.set(null)
     selectedForRemoval.set(null)
     selectedOperation.set(null)
-    activeAudioElement = null
   }
 
   async function handleProjectLoad(data: {
@@ -426,7 +423,7 @@
       const result = await window.api.getAudioFile(audioData.id)
       if (result && result.buffer) {
         const { buffer, mimeType } = result
-        let dataArray: Uint8Array
+        let dataArray: Uint8Array<ArrayBuffer>
         if (
           buffer &&
           typeof buffer === 'object' &&
@@ -509,7 +506,7 @@
         const result = await window.api.getImageFile(elementData.id)
         if (result && result.buffer) {
           const { buffer, mimeType } = result
-          let dataArray: Uint8Array
+          let dataArray: Uint8Array<ArrayBuffer>
           if (
             buffer &&
             typeof buffer === 'object' &&
