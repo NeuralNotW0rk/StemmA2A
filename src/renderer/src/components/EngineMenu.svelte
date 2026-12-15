@@ -254,9 +254,9 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    background: var(--color-border-glass-1);
-    border: 1px solid var(--color-overlay-border-primary);
-    color: var(--color-overlay-text);
+    background: var(--color-control);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
     padding: 0.5rem 1rem;
     border-radius: 0.375rem;
     cursor: pointer;
@@ -264,7 +264,7 @@
   }
 
   .toolbar-button:hover {
-    background: var(--color-background-glass-hover-1);
+    background: var(--color-control-hover);
     transform: translateY(-1px);
   }
 
@@ -285,8 +285,8 @@
     flex-direction: column;
     gap: 0.5rem;
     padding-bottom: 0.75rem;
-    background: var(--color-background-glass-4);
-    border: 1px solid var(--color-overlay-border-primary);
+    background: var(--color-menu);
+    border: 1px solid var(--color-border);
     border-radius: 0.375rem;
     margin-top: 0.25rem;
     z-index: 1000;
@@ -297,8 +297,8 @@
     padding: 0.5rem 1rem;
     font-size: 0.875rem;
     font-weight: 600;
-    border-bottom: 1px solid var(--color-border-glass-1);
-    color: var(--color-text-overlay-primary);
+    border-bottom: 1px solid var(--color-border-subtle);
+    color: var(--color-text-secondary);
   }
 
   /* Styled as menu items rather than buttons, since choosing one acts immediately */
@@ -314,12 +314,12 @@
     background: none;
     border: none;
     border-radius: 0;
-    color: var(--color-overlay-text);
+    color: var(--color-text);
     text-align: left;
   }
 
   .mode-option:hover:not(:disabled):not(.active) {
-    background: var(--color-border-glass-1);
+    background: var(--color-control);
   }
 
   .mode-option.active {
@@ -334,7 +334,7 @@
     grid-row: span 2;
     display: flex;
     justify-content: center;
-    color: var(--color-primary);
+    color: var(--color-primary-text);
   }
 
   .mode-option .mode-hint {
@@ -345,7 +345,7 @@
   .mode-hint {
     padding: 0 1rem;
     font-size: 0.75rem;
-    color: var(--color-text-overlay-secondary);
+    color: var(--color-text-muted);
   }
 
   .spinner.small {
@@ -365,10 +365,10 @@
     flex: 1;
     min-width: 0;
     padding: 0.4rem 0.6rem;
-    background: var(--color-border-glass-1);
-    border: 1px solid var(--color-overlay-border-primary);
+    background: var(--color-control);
+    border: 1px solid var(--color-border);
     border-radius: 0.375rem;
-    color: var(--color-overlay-text);
+    color: var(--color-text);
   }
 
   .connect {
@@ -383,7 +383,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: var(--color-text-overlay-secondary);
+    background: var(--color-text-muted);
     animation: pulse 1.2s ease-in-out infinite;
   }
 
@@ -409,7 +409,7 @@
     gap: 0.5rem;
     padding: 0 1rem 0 2.5rem;
     font-size: 0.75rem;
-    color: var(--color-text-overlay-secondary);
+    color: var(--color-text-muted);
     white-space: normal;
   }
 
@@ -425,7 +425,7 @@
     padding: 0;
     background: none;
     border: none;
-    color: var(--color-primary);
+    color: var(--color-primary-text);
     font-size: inherit;
     text-decoration: underline;
   }
@@ -433,7 +433,7 @@
   .engine-error {
     margin: 0 1rem;
     font-size: 0.8rem;
-    color: var(--color-error, #f87171);
+    color: var(--color-error);
     white-space: normal;
   }
 </style>

@@ -1,4 +1,15 @@
 import type { FormConfig, NodeData } from './forms'
+import type { GraphColors, GraphPaletteId } from './graph-colors'
+
+export type ThemePreference = 'system' | 'dark' | 'light'
+
+// How the app looks, saved on this machine rather than in a project
+export interface Appearance {
+  theme: ThemePreference
+  palette: GraphPaletteId
+  // The colors the user changed, kept per palette so switching palettes doesn't lose them
+  customColors: Partial<Record<GraphPaletteId, Partial<GraphColors>>>
+}
 
 export type ActionPanelView =
   | 'import-model'
@@ -8,6 +19,7 @@ export type ActionPanelView =
   | 'grouping'
   | 'operation'
   | 'bend'
+  | 'appearance'
   | 'none'
 
 export interface OperationContextOverride {

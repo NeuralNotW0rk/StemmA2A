@@ -432,18 +432,18 @@
     padding: 0.5rem;
     padding-right: 2rem;
     border-radius: 0.375rem;
-    border: 1px solid var(--color-border-glass-1);
-    background-color: var(--color-background-glass-2);
-    color: var(--color-overlay-text);
+    border: 1px solid var(--color-border-subtle);
+    background-color: var(--color-panel-inset);
+    color: var(--color-text);
     min-width: 0;
     cursor: default;
   }
   .input-container input.has-node {
     cursor: pointer;
-    border-color: var(--color-primary-faded, #666);
+    border-color: var(--color-primary-border);
   }
   .input-container input.has-node:hover {
-    border-color: var(--color-primary, #999);
+    border-color: var(--color-primary);
   }
   .model-selector-wrapper > button:not(.action-btn) {
     flex-shrink: 0;
@@ -455,7 +455,7 @@
     right: 0.5rem;
     background: none;
     border: none;
-    color: var(--color-text-muted, #aaa);
+    color: var(--color-text-muted);
     cursor: pointer;
     font-size: 11px;
     display: flex;
@@ -476,13 +476,13 @@
     transition: all 0.2s ease;
   }
   .clear-icon-btn:hover {
-    background-color: rgba(239, 68, 68, 0.15);
-    color: var(--color-error, #ef4444);
+    background-color: var(--color-error-soft);
+    color: var(--color-error);
   }
   .action-btn {
     background: none;
-    border: 1px solid var(--color-overlay-border-primary, var(--color-border-glass-1));
-    color: var(--color-overlay-text);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
     cursor: pointer;
     width: 24px;
     height: 24px;
@@ -503,9 +503,9 @@
     flex-direction: column;
     gap: 0.5rem;
     padding: 0.5rem;
-    border: 1px dashed var(--color-border-glass-1);
+    border: 1px dashed var(--color-border-subtle);
     border-radius: 0.375rem;
-    background-color: rgba(255, 255, 255, 0.02);
+    background-color: var(--color-control-faint);
   }
   .batch-item-row {
     display: flex;
@@ -520,9 +520,9 @@
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    border: 1px solid var(--color-border-glass-1);
+    border: 1px solid var(--color-border-subtle);
     background: none;
-    color: var(--color-text-muted, #aaa);
+    color: var(--color-text-muted);
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -531,9 +531,9 @@
     padding: 0;
   }
   .remove-item-btn:hover {
-    background-color: var(--color-error, #ef4444);
-    border-color: var(--color-error, #ef4444);
-    color: white;
+    background-color: var(--color-error);
+    border-color: var(--color-error);
+    color: var(--color-text-on-accent);
   }
   .batch-actions-row {
     display: flex;
@@ -543,8 +543,8 @@
   }
   .add-item-btn {
     background: none;
-    border: 1px dashed var(--color-border-glass-1);
-    color: var(--color-overlay-text);
+    border: 1px dashed var(--color-border-subtle);
+    color: var(--color-text);
     padding: 0.25rem 0.75rem;
     border-radius: 0.25rem;
     cursor: pointer;
@@ -552,6 +552,6 @@
   }
   .add-item-btn:hover {
     border-color: var(--color-primary);
-    color: var(--color-primary);
+    color: var(--color-primary-text);
   }
 </style>

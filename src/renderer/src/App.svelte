@@ -16,6 +16,7 @@
   import JobStatusView from './components/views/JobStatusView.svelte'
   import OperationView from './components/views/OperationView.svelte'
   import BendingView from './components/views/BendingView.svelte'
+  import AppearanceView from './components/views/AppearanceView.svelte'
   import { onMount, onDestroy } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
   import {
@@ -36,6 +37,7 @@
     clearDismissableJobs,
     cancelAllJobs
   } from './utils/job-management'
+  import { appearance } from './utils/appearance.svelte'
   import { startTransferPolling } from './utils/transfers'
   import type {
     ActionPanelView,
@@ -754,6 +756,9 @@
     if (actionPanelView === 'removal') {
       return 'Confirm Removal'
     }
+    if (actionPanelView === 'appearance') {
+      return 'Appearance'
+    }
     if (actionPanelView === 'cleanup') {
       return 'Clean Up Project Files'
     }
@@ -877,6 +882,7 @@
     onupdateLabels={handleUpdateLabels}
     onrepairEdges={handleRepairEdges}
     oncleanup={() => (actionPanelView = 'cleanup')}
+    onappearance={(): void => void (actionPanelView = 'appearance')}
     onreturnToOrigin={handleReturnToOrigin}
     onnavigateRoom={enterRoom}
     {currentProject}
@@ -935,6 +941,13 @@
           }}
           onerror={(error) => {
             console.error('Removal error:', error)
+            closeActionPanel()
+            panelMessage = error
+          }}
+        />
+      {:else if actionPanelView === 'appearance'}
+        <AppearanceView
+          onerror={(error): void => {
             closeActionPanel()
             panelMessage = error
           }}
@@ -1023,6 +1036,7 @@
 
   <ParameterGraph
     {graphData}
+    colors={appearance.graphColors}
     {showSpringEdges}
     operations={allOperations}
     onaudioSelect={handleAudioSelect}
@@ -1150,7 +1164,7 @@
 
   :global(*) {
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+    scrollbar-color: var(--color-track) transparent;
   }
 
   :global(::-webkit-scrollbar) {
@@ -1163,12 +1177,12 @@
   }
 
   :global(::-webkit-scrollbar-thumb) {
-    background: rgba(255, 255, 255, 0.2);
+    background: var(--color-track);
     border-radius: 4px;
   }
 
   :global(::-webkit-scrollbar-thumb:hover) {
-    background: rgba(255, 255, 255, 0.3);
+    background: var(--color-track-hover);
   }
 
   :global(button) {
@@ -1178,15 +1192,15 @@
     transition: all 0.2s;
     min-width: 80px;
     min-height: 38px;
-    border: 1px solid var(--color-overlay-border-primary);
-    background: var(--color-border-glass-1);
-    color: var(--color-overlay-text);
+    border: 1px solid var(--color-border);
+    background: var(--color-control);
+    color: var(--color-text);
   }
 
   :global(button.primary) {
     background: var(--color-primary);
     border: 1px solid var(--color-primary);
-    color: var(--color-overlay-text);
+    color: var(--color-text-on-accent);
     display: flex;
     justify-content: center;
     align-items: center;
@@ -1198,8 +1212,8 @@
   }
 
   :global(.spinner) {
-    border: 3px solid rgba(255, 255, 255, 0.3);
-    border-left-color: #fff;
+    border: 3px solid var(--color-track-hover);
+    border-left-color: currentColor;
     border-radius: 50%;
     width: 18px;
     height: 18px;
@@ -1215,14 +1229,14 @@
   .backend-wait-overlay {
     position: absolute;
     inset: 0;
-    background-color: rgba(15, 15, 20, 0.7);
+    background-color: var(--color-scrim);
     backdrop-filter: blur(8px);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     z-index: 9999;
-    color: var(--color-overlay-text, #fff);
+    color: var(--color-text);
     font-size: 1.1rem;
     gap: 1.5rem;
   }
@@ -1233,11 +1247,11 @@
     left: 50%;
     transform: translateX(-50%);
     width: 256px;
-    background: var(--color-background-glass-2, rgba(20, 20, 25, 0.7));
+    background: var(--color-popover);
     backdrop-filter: blur(12px);
-    border: 1px solid var(--color-overlay-border-primary, rgba(255, 255, 255, 0.1));
+    border: 1px solid var(--color-border);
     border-radius: 0.75rem;
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 32px 0 var(--color-shadow);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -1249,10 +1263,10 @@
     justify-content: space-between;
     align-items: center;
     padding: 0.5rem 0.75rem;
-    background: rgba(255, 255, 255, 0.05);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    background: var(--color-control-faint);
+    border-bottom: 1px solid var(--color-border-subtle);
     font-size: 0.8rem;
-    color: var(--color-overlay-text, #fff);
+    color: var(--color-text);
   }
 
   .preview-header span {
@@ -1266,7 +1280,7 @@
   .close-btn {
     background: transparent !important;
     border: none !important;
-    color: var(--color-text-overlay-secondary, #ccc) !important;
+    color: var(--color-text-muted) !important;
     font-size: 1.2rem !important;
     padding: 0 !important;
     min-width: 20px !important;
@@ -1276,7 +1290,7 @@
   }
 
   .close-btn:hover {
-    color: #fff !important;
+    color: var(--color-text) !important;
   }
 
   .preview-body {
@@ -1301,8 +1315,8 @@
     padding: 0.4rem 0.75rem;
     font-size: 0.75rem;
     font-style: italic;
-    color: var(--color-text-overlay-secondary, #ccc);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    color: var(--color-text-muted);
+    border-bottom: 1px solid var(--color-border-subtle);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1314,7 +1328,7 @@
     overflow-y: auto;
     font-size: 0.85rem;
     line-height: 1.45;
-    color: var(--color-overlay-text, #fff);
+    color: var(--color-text);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     user-select: text;
@@ -1323,7 +1337,7 @@
   .text-preview-note {
     font-size: 0.75rem;
     font-style: italic;
-    color: var(--color-text-overlay-secondary, #ccc);
+    color: var(--color-text-muted);
   }
 
   .text-preview-footer {

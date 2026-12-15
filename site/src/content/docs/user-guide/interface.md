@@ -45,6 +45,7 @@ The app has no native menu bar. Every command is in the in-app toolbar or on the
   | Update Labels | Re-derives automatic group and member labels. |
   | Repair Edges | Rebuilds structural edges from each node's recorded context. |
   | Clean Up Project Files... | Lists files in `generate/`, `process/` and `cache/` that no element uses any more. **Move to Trash** moves them to the project's `.trash/` folder. From there each batch can be restored, or deleted permanently to free the space. Disabled while jobs are running. |
+  | Appearance... | Opens the [Appearance](#appearance) panel: light or dark theme, and graph colors. |
   | Hide/Show Evolutionary Edges | Hides the lineage edges between individuals. They reappear for the selected node. |
   | Hide/Show All Edges | Hides every edge except spring edges. Edges reappear for the selected node. |
   | Show/Hide Spring Edges | Shows or hides the similarity edges. |
@@ -59,6 +60,9 @@ The app has no native menu bar. Every command is in the in-app toolbar or on the
 ## The graph
 
 ### Node types
+
+These are the colors of the default palette in the dark theme. You can change them in the
+[Appearance](#appearance) panel.
 
 | Node | Looks like | Color |
 |---|---|---|
@@ -167,6 +171,18 @@ all of them:
   values, and all the results go into one new group.
 
 ![Pick mode: candidates highlighted, the rest dimmed](../../../assets/screenshots/pick-mode.png)
+
+---
+
+## Appearance
+
+**Utilities ▾ → Appearance...** changes how the app looks. Changes show on the graph right away, and
+are saved on this machine for every project.
+
+- **Theme**: **Dark**, **Light**, or **System** to follow your operating system.
+- **Graph Palette**: a set of node and edge colors. **Color-Blind Safe** uses Okabe and Ito's palette.
+- **Nodes and Edges**, **Highlights**: click a color to change it. Your changes are kept separately for
+  each palette. **Reset** puts one color back, and **Reset All Colors** puts back the whole palette.
 
 ---
 

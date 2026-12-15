@@ -134,11 +134,11 @@
     gap: 0.25rem;
     padding: 0.625rem 0.75rem;
     overflow: hidden;
-    background: var(--color-background-glass-1);
-    border: 1px solid var(--color-border-glass-1);
+    background: var(--color-panel);
+    border: 1px solid var(--color-border-subtle);
     border-radius: 0.5rem;
     backdrop-filter: blur(10px);
-    color: var(--color-overlay-text);
+    color: var(--color-text);
     font-size: 0.8rem;
     line-height: 1.4;
     pointer-events: none;
@@ -163,6 +163,6 @@
   }
 
   .tip-placeholder {
-    color: var(--color-text-overlay-secondary);
+    color: var(--color-text-muted);
   }
 </style>

@@ -1,5 +1,6 @@
 import { ElectronAPI } from '@electron-toolkit/preload'
 import type {
+  Appearance,
   CleanupPreview,
   EngineConflict,
   EngineSettings,
@@ -22,6 +23,9 @@ interface API {
   selectSavePath: (defaultName?: string) => Promise<string | null>
   getRecentProjects: () => Promise<string[]>
   removeRecentProject: (projectPath: string) => Promise<void>
+  // null until the user has changed the appearance
+  getAppearance: () => Promise<Appearance | null>
+  setAppearance: (appearance: Appearance) => Promise<void>
   addRecentProject: (projectPath: string) => Promise<void>
   loadProject: (projectData: {
     project_path?: string

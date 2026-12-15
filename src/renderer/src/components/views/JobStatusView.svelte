@@ -73,7 +73,7 @@
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: var(--color-text-2);
+    color: var(--color-text-secondary);
   }
   .job-cards-container {
     display: flex;

@@ -89,7 +89,7 @@
     list-style: none;
     margin: 0.25rem 0 0 0.3rem;
     padding: 0 0 0 0.75rem;
-    border-left: 1px solid var(--color-border-overlay-subtle, rgba(255, 255, 255, 0.1));
+    border-left: 1px solid var(--color-border-subtle);
   }
 
   .children > :global(li) {
@@ -113,7 +113,7 @@
 
   .chevron {
     flex-shrink: 0;
-    color: var(--color-text-overlay-tertiary);
+    color: var(--color-text);
     transition: transform 0.15s;
   }
 
@@ -122,12 +122,12 @@
   }
 
   .key {
-    color: var(--color-text-overlay-secondary);
+    color: var(--color-text-muted);
     font-weight: bold;
   }
 
   .key-toggle:hover .key {
-    color: var(--color-text-overlay);
+    color: var(--color-text);
   }
 
   .preview {
@@ -135,14 +135,14 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    color: var(--color-text-overlay-tertiary);
+    color: var(--color-text);
     opacity: 0.7;
   }
 
   .value {
-    color: var(--color-text-overlay-tertiary);
+    color: var(--color-text);
     white-space: pre-wrap;
-    background-color: var(--color-background-glass-2);
+    background-color: var(--color-panel-inset);
     padding: 0.25rem 0.5rem;
     border-radius: 0.25rem;
     cursor: text;

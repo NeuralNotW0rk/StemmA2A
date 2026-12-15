@@ -238,18 +238,18 @@
 
   .status {
     padding: 0.5rem;
-    background-color: var(--color-background-glass-2);
+    background-color: var(--color-panel-inset);
     border-radius: 0.25rem;
   }
 
   .warning {
-    color: var(--color-accent-danger);
+    color: var(--color-error);
     font-size: 0.85rem;
   }
 
   .hint-text {
     font-size: 0.85rem;
-    color: var(--color-text-dimmed, #aaa);
+    color: var(--color-text-muted);
     line-height: 1.3;
   }
 
@@ -289,7 +289,7 @@
 
   .file-size {
     flex-shrink: 0;
-    color: var(--color-text-dimmed, #aaa);
+    color: var(--color-text-muted);
   }
 
   .batch-list li {
@@ -297,7 +297,7 @@
     flex-direction: column;
     gap: 0.4rem;
     padding: 0.5rem;
-    background-color: var(--color-background-glass-2);
+    background-color: var(--color-panel-inset);
     border-radius: 0.25rem;
   }
 
@@ -324,7 +324,7 @@
   }
 
   button.danger {
-    background-color: var(--color-accent-danger);
-    color: var(--color-text-button);
+    background-color: var(--color-error);
+    color: var(--color-text-on-accent);
   }
 </style>

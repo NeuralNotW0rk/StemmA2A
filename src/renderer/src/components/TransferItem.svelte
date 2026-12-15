@@ -30,22 +30,22 @@
 
 <style>
   .transfer-item {
-    border: 1px solid var(--color-border-glass-1, var(--color-border));
-    border-left: 4px solid var(--color-info, #3b82f6);
+    border: 1px solid var(--color-border-subtle);
+    border-left: 4px solid var(--color-info);
     border-radius: 0.5rem;
     padding: 0.5rem 0.65rem;
-    background-color: var(--color-background-glass-2, var(--color-bg-2));
+    background-color: var(--color-panel-inset);
     display: flex;
     flex-direction: column;
     gap: 0.3rem;
   }
 
   .transfer-item.done {
-    border-left-color: var(--color-success, #22c55e);
+    border-left-color: var(--color-success);
   }
 
   .transfer-item.failed {
-    border-left-color: var(--color-error, #ef4444);
+    border-left-color: var(--color-error);
   }
 
   .transfer-main-row {
@@ -57,7 +57,7 @@
 
   .transfer-direction {
     font-weight: 700;
-    color: var(--color-text-2);
+    color: var(--color-text-secondary);
   }
 
   .transfer-name {
@@ -71,7 +71,7 @@
 
   .transfer-percent {
     font-variant-numeric: tabular-nums;
-    color: var(--color-text-2);
+    color: var(--color-text-secondary);
   }
 
   progress {
@@ -82,7 +82,7 @@
 
   .transfer-detail {
     font-size: 0.72rem;
-    color: var(--color-text-2);
+    color: var(--color-text-secondary);
     font-variant-numeric: tabular-nums;
     word-break: break-word;
   }

@@ -175,11 +175,11 @@
 <style>
   .job-item {
     flex-shrink: 0;
-    border: 1px solid var(--color-border-glass-1, var(--color-border));
+    border: 1px solid var(--color-border-subtle);
     border-radius: 0.5rem;
     padding: 0.85rem;
-    background-color: var(--color-background-glass-2, var(--color-bg-2));
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    background-color: var(--color-panel-inset);
+    box-shadow: 0 4px 6px var(--color-shadow-soft);
     transition:
       transform 0.2s ease,
       box-shadow 0.2s ease,
@@ -189,7 +189,7 @@
 
   .job-item:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 6px 12px var(--color-shadow-soft);
   }
 
   .job-item.success {
@@ -201,7 +201,7 @@
   }
 
   .job-item.pending {
-    border-left: 4px solid var(--color-warning, #f59e0b);
+    border-left: 4px solid var(--color-warning);
   }
 
   .job-item.clickable {
@@ -209,7 +209,7 @@
   }
 
   .job-item.clickable:hover {
-    background-color: var(--color-bg-3);
+    background-color: var(--color-control);
   }
 
   .job-main-row {
@@ -240,24 +240,24 @@
 
   .job-status-running,
   .job-status-cancelling {
-    background-color: var(--color-info, #3b82f6);
-    color: #fff;
+    background-color: var(--color-info);
+    color: var(--color-text-on-accent);
   }
   .job-status-pending {
-    background-color: var(--color-warning, #f59e0b);
-    color: #fff;
+    background-color: var(--color-warning);
+    color: var(--color-text-on-accent);
   }
   .job-status-success {
-    background-color: var(--color-success, #22c55e);
-    color: #fff;
+    background-color: var(--color-success);
+    color: var(--color-text-on-accent);
   }
   .job-status-error {
-    background-color: var(--color-error, #ef4444);
-    color: #fff;
+    background-color: var(--color-error);
+    color: var(--color-text-on-accent);
   }
   .job-status-cancelled {
-    background-color: var(--color-bg-3);
-    color: var(--color-text-2);
+    background-color: var(--color-control);
+    color: var(--color-text-secondary);
   }
 
   .progress-container {
@@ -301,7 +301,7 @@
   .job-transfer {
     margin-top: 0.4rem;
     font-size: 0.75rem;
-    color: var(--color-text-2);
+    color: var(--color-text-secondary);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -311,7 +311,7 @@
   .error-details {
     margin-top: 0.75rem;
     padding: 0.5rem;
-    background-color: var(--color-bg-1);
+    background-color: var(--color-panel-inset);
     border-radius: 4px;
     border: 1px solid var(--color-border);
   }
@@ -320,7 +320,7 @@
     white-space: pre-wrap;
     word-break: break-all;
     font-size: 0.8rem;
-    color: var(--color-text-2);
+    color: var(--color-text-secondary);
     margin-top: 0.25rem;
   }
 </style>

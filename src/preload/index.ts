@@ -14,6 +14,9 @@ const api = {
   getRecentProjects: (): Promise<string[]> => ipcRenderer.invoke('getRecentProjects'),
   removeRecentProject: (projectPath: string): Promise<void> =>
     ipcRenderer.invoke('removeRecentProject', projectPath),
+  getAppearance: (): Promise<unknown> => ipcRenderer.invoke('getAppearance'),
+  setAppearance: (appearance: unknown): Promise<void> =>
+    ipcRenderer.invoke('setAppearance', appearance),
   addRecentProject: (projectPath: string): Promise<void> =>
     ipcRenderer.invoke('addRecentProject', projectPath),
   loadProject: (projectData: any): Promise<any> => ipcRenderer.invoke('loadProject', projectData),

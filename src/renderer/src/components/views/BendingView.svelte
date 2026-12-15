@@ -304,7 +304,7 @@ ${selectedKernel.label.split(' (')[0]}: ${selectedKernel.description}`
       data-tip-title="Precompute Feature Clustering"
     >
       <label
-        style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--color-overlay-text);"
+        style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; color: var(--color-text);"
       >
         <input
           type="checkbox"
@@ -359,7 +359,7 @@ ${selectedKernel.label.split(' (')[0]}: ${selectedKernel.description}`
   }
   label {
     display: block;
-    color: var(--color-overlay-text);
+    color: var(--color-text);
     font-weight: 500;
     font-size: 0.9rem;
   }
@@ -374,23 +374,23 @@ ${selectedKernel.label.split(' (')[0]}: ${selectedKernel.description}`
   input,
   select {
     width: 100%;
-    background: var(--color-border-glass-1);
-    border: 1px solid var(--color-overlay-border-primary);
-    color: var(--color-overlay-text);
+    background: var(--color-control);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
     padding: 0.5rem;
     border-radius: 0.375rem;
     margin-top: 0.35rem;
     font-size: 0.9rem;
   }
   select option {
-    background: var(--color-background-soft, #222222);
-    color: var(--color-overlay-text, #ffffff);
+    background: var(--color-raised);
+    color: var(--color-text);
   }
   .loading-layers-box {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    color: var(--color-overlay-text-muted);
+    color: var(--color-text-muted);
     font-size: 0.85rem;
     padding: 0.5rem;
   }
@@ -407,8 +407,8 @@ ${selectedKernel.label.split(' (')[0]}: ${selectedKernel.description}`
     justify-content: flex-end;
     gap: 1rem;
     padding: 1rem;
-    border-top: 1px solid var(--color-border-glass-1);
-    background-color: var(--color-background-glass-2);
+    border-top: 1px solid var(--color-border-subtle);
+    background-color: var(--color-panel-inset);
     flex-shrink: 0;
   }
 </style>

@@ -121,14 +121,14 @@
   }
   label {
     display: block;
-    color: var(--color-overlay-text);
+    color: var(--color-text);
     font-weight: 500;
   }
   input {
     width: 100%;
-    background: var(--color-border-glass-1);
-    border: 1px solid var(--color-overlay-border-primary);
-    color: var(--color-overlay-text);
+    background: var(--color-control);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
     padding: 0.5rem;
     border-radius: 0.375rem;
     margin-top: 0.25rem;
@@ -145,8 +145,8 @@
     justify-content: flex-end;
     gap: 1rem;
     padding: 1rem;
-    border-top: 1px solid var(--color-border-glass-1);
-    background-color: var(--color-background-glass-2);
+    border-top: 1px solid var(--color-border-subtle);
+    background-color: var(--color-panel-inset);
     flex-shrink: 0;
   }
 </style>

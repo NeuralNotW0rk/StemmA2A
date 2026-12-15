@@ -1,4 +1,4 @@
-import { app, shell, BrowserWindow, ipcMain, dialog, protocol } from 'electron'
+import { app, shell, BrowserWindow, ipcMain, dialog, nativeTheme, protocol } from 'electron'
 import { join, extname, dirname, basename } from 'path'
 import { promises as fs } from 'fs'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
@@ -40,6 +40,17 @@ function backendErrorMessage(body: string): string | null {
 
 let pythonBackend: ChildProcess | null = null
 const store = new Store()
+
+interface SavedAppearance {
+  theme: 'system' | 'dark' | 'light'
+  // The graph palette and custom colors, which only the renderer reads
+  [key: string]: unknown
+}
+
+// Sets prefers-color-scheme for the renderer's CSS, along with the native title bar and dialogs
+function applyTheme(appearance: SavedAppearance | null): void {
+  nativeTheme.themeSource = appearance?.theme ?? 'dark'
+}
 
 // Backend management
 function startPythonBackend(): Promise<void> {
@@ -182,6 +193,8 @@ function createWindow(): void {
 app.whenReady().then(async (): Promise<void> => {
   // Set app user model id for windows
   electronApp.setAppUserModelId('com.electron')
+
+  applyTheme(store.get('appearance', null) as SavedAppearance | null)
 
   protocol.registerFileProtocol('audiop', (request, callback) => {
     const url = request.url.substr(9) // strip 'audiop://'
@@ -647,6 +660,15 @@ app.whenReady().then(async (): Promise<void> => {
   ipcMain.handle('get_import_form_config', async (_event, adapterName) => {
     const config = await _getAdapterConfig(adapterName)
     return config.import
+  })
+
+  ipcMain.handle('getAppearance', (): SavedAppearance | null => {
+    return store.get('appearance', null) as SavedAppearance | null
+  })
+
+  ipcMain.handle('setAppearance', (_event, appearance: SavedAppearance): void => {
+    applyTheme(appearance)
+    store.set('appearance', appearance)
   })
 
   ipcMain.handle('getRecentProjects', async () => {

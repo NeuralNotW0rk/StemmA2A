@@ -19,17 +19,17 @@ select:disabled {
 }
 
 select::picker-icon {
-  color: var(--color-text-overlay-secondary);
+  color: var(--color-text-muted);
 }
 
 ::picker(select) {
   margin-top: 0.25rem;
   padding: 0.25rem;
-  background: var(--color-background-glass-4);
-  border: 1px solid var(--color-overlay-border-primary);
+  background: var(--color-menu);
+  border: 1px solid var(--color-border);
   border-radius: 0.375rem;
-  color: var(--color-overlay-text);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  color: var(--color-text);
+  box-shadow: 0 8px 24px var(--color-shadow);
 }
 
 option {
@@ -40,7 +40,7 @@ option {
 
 option:hover,
 option:focus-visible {
-  background: var(--color-background-glass-hover-1);
+  background: var(--color-control-hover);
   outline: none;
 }
 
@@ -49,7 +49,7 @@ option:checked {
 }
 
 option::checkmark {
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 option:disabled {

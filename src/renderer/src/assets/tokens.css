@@ -1,53 +1,65 @@
-/* Design tokens, kept apart from the global reset in base.css so embeds (the docs site) can load them alone. */
+/* Design tokens, named by role. These are the dark values; theme-light.css overrides them for the app.
+   Kept apart from the global reset in base.css so embeds (the docs site) can load them alone.
+   Node and edge colors are not here: they are user-configurable, see utils/graph-colors.ts. */
 :root {
   /* Height of the tip view pinned to the bottom-left; left panels end above it.
      Fits a title plus 8 body lines, about 350 characters of description. */
   --tip-view-height: 11.75rem;
-  --color-overlay-background-primary: rgba(0, 0, 0, 0.7);
-  --color-overlay-background-secondary: rgba(0, 0, 0, 0.8);
-  --color-overlay-border-primary: rgba(255, 255, 255, 0.2);
-  --color-overlay-border-secondary: rgba(255, 255, 255, 0.3);
-  --color-overlay-text: #ffffff;
 
-  --color-background-glass-1: rgba(0, 0, 0, 0.3);
-  --color-background-glass-2: rgba(0, 0, 0, 0.2);
-  --color-background-glass-3: rgba(0, 0, 0, 0.5);
-  --color-background-glass-4: rgba(0, 0, 0, 0.9);
-  --color-background-glass-hover-1: rgba(255, 255, 255, 0.15);
-  --color-border-glass-1: rgba(255, 255, 255, 0.1);
-  --color-primary-t-30: rgba(147, 51, 234, 0.3);
-  --color-primary-t-50: rgba(147, 51, 234, 0.5);
-
+  /* Page and graph canvas */
   --color-background: #1b1b1f;
-  --color-background-soft: #222222;
-  --color-background-mute: #282828;
-  --color-background-dark: #0f172a;
-  --color-background-medium: #1e293b;
+  --color-canvas-start: #0f172a;
+  --color-canvas-end: #1e293b;
+
+  /* Surfaces, drawn over the canvas */
+  --color-panel: rgba(0, 0, 0, 0.3);
+  --color-panel-inset: rgba(0, 0, 0, 0.2);
+  --color-panel-strong: rgba(0, 0, 0, 0.5);
+  --color-popover: rgba(0, 0, 0, 0.2);
+  --color-menu: rgba(0, 0, 0, 0.9);
+  --color-raised: #222222;
+  --color-scrim: rgba(15, 15, 20, 0.7);
+  --color-shadow: rgba(0, 0, 0, 0.4);
+  --color-shadow-soft: rgba(0, 0, 0, 0.12);
+
+  /* Buttons, inputs and other things to click */
+  --color-control-faint: rgba(255, 255, 255, 0.04);
+  --color-control: rgba(255, 255, 255, 0.1);
+  --color-control-hover: rgba(255, 255, 255, 0.15);
+  --color-track: rgba(255, 255, 255, 0.2);
+  --color-track-hover: rgba(255, 255, 255, 0.3);
+
+  --color-border-subtle: rgba(255, 255, 255, 0.1);
+  --color-border: rgba(255, 255, 255, 0.2);
+
+  --color-text: #ffffff;
+  --color-text-secondary: rgba(255, 255, 255, 0.7);
+  --color-text-muted: rgba(255, 255, 255, 0.6);
+  /* Text on a solid primary or status color */
+  --color-text-on-accent: #ffffff;
 
   --color-primary: #9333ea;
   --color-primary-hover: #7c3aed;
+  --color-primary-soft: color-mix(in srgb, var(--color-primary) 30%, transparent);
+  --color-primary-border: color-mix(in srgb, var(--color-primary) 50%, transparent);
+  /* Primary used as a text color, which needs more contrast than a fill */
+  --color-primary-text: #a855f7;
 
   --color-error: #ef4444;
-  --color-error-t-10: rgba(239, 68, 68, 0.1);
-  --color-error-t-50: rgba(239, 68, 68, 0.5);
+  --color-error-soft: color-mix(in srgb, var(--color-error) 12%, transparent);
+  --color-error-border: color-mix(in srgb, var(--color-error) 40%, transparent);
   --color-success: #22c55e;
+  --color-success-border: color-mix(in srgb, var(--color-success) 30%, transparent);
   --color-warning: #f59e0b;
   --color-info: #3b82f6;
 
-  --color-text: rgba(255, 255, 245, 0.86);
-  --color-text-overlay-primary: rgba(255, 255, 255, 0.7);
-  --color-text-overlay-secondary: rgba(255, 255, 255, 0.5);
-  --color-text-overlay-tertiary: rgba(255, 255, 255, 0.9);
+  /* Operation category badges; the tint and border are mixed from the text color */
+  --color-badge-dsp: #cbd5e1;
+  --color-badge-evolution: #d8b4fe;
+  --color-badge-generative: #93c5fd;
 
-  /* Graph Colors */
-  --graph-gradient-1: #002254;
-  --graph-gradient-2: #004294;
-  --graph-gradient-3: #5b3285;
-  --graph-gradient-4: #7e1b6a;
-  --graph-gradient-5: #8f004a;
-  --graph-media: #227788;
-  --graph-batch: #000000;
-  --graph-selected: #888888;
-  --graph-bound: #2563eb;
-  --graph-genome: #ff7a00;
+  /* Graph parts that follow the theme rather than the graph palette */
+  --graph-label: #ffffff;
+  --graph-label-background: #111111;
+  --graph-container: #000000;
 }

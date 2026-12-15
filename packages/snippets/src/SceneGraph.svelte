@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Tokens first: the graph's Style.ts reads CSS variables when its module is evaluated
+  // The graph's Style.ts reads CSS variables from these
   import '../../../src/renderer/src/assets/tokens.css'
   import ParameterGraph from '../../../src/renderer/src/components/graph/ParameterGraph.svelte'
   import { loadScene, type LoadedScene } from './scene'
@@ -89,17 +89,17 @@
   .frame {
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--color-border-glass-1);
+    border: 1px solid var(--color-border-subtle);
     border-radius: 0.5rem;
     overflow: hidden;
-    background: var(--color-background-dark);
+    background: var(--color-canvas-start);
     color: var(--color-text);
   }
 
   .status {
     margin: auto;
     padding: 1rem;
-    color: var(--color-text-overlay-secondary);
+    color: var(--color-text-muted);
   }
 
   .status.error {

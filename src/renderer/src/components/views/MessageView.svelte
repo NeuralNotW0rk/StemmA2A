@@ -45,7 +45,7 @@
     font-size: 0.9rem;
     white-space: pre-wrap;
     word-wrap: break-word;
-    background-color: var(--color-background-glass-2);
+    background-color: var(--color-panel-inset);
     padding: 0.5rem;
     border-radius: 0.25rem;
   }

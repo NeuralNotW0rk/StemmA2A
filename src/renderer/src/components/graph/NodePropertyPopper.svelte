@@ -188,11 +188,11 @@
   .node-property-popper {
     position: fixed;
     width: 250px;
-    background: var(--color-background-glass-2, rgba(20, 20, 25, 0.9));
+    background: var(--color-popover);
     backdrop-filter: blur(14px);
-    border: 1px solid var(--color-overlay-border-primary, rgba(255, 255, 255, 0.18));
+    border: 1px solid var(--color-border);
     border-radius: 8px;
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+    box-shadow: 0 8px 32px 0 var(--color-shadow);
     z-index: 10000;
     overflow: hidden;
     display: flex;
@@ -205,8 +205,8 @@
     justify-content: space-between;
     align-items: center;
     padding: 0.6rem 0.75rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.04);
+    border-bottom: 1px solid var(--color-border-subtle);
+    background: var(--color-control-faint);
     gap: 0.5rem;
   }
 
@@ -214,17 +214,17 @@
     font-weight: 700;
     font-size: 0.75rem;
     letter-spacing: 0.06em;
-    color: var(--color-overlay-text, #fff);
+    color: var(--color-text);
   }
 
   .popper-node-id {
     font-size: 0.65rem;
-    color: var(--color-text-muted, #aaa);
+    color: var(--color-text-muted);
     max-width: 110px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    background: rgba(255, 255, 255, 0.08);
+    background: var(--color-control);
     padding: 0.1rem 0.35rem;
     border-radius: 4px;
   }
@@ -238,10 +238,10 @@
 
   .popper-input-row input {
     width: 100%;
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: var(--color-panel-inset);
+    border: 1px solid var(--color-border);
     border-radius: 4px;
-    color: #fff;
+    color: var(--color-text);
     font-size: 0.9rem;
     padding: 0.4rem 0.6rem;
     outline: none;
@@ -252,13 +252,13 @@
   }
 
   .popper-input-row input:focus {
-    border-color: var(--color-primary, #eb5e28);
-    box-shadow: 0 0 0 1px var(--color-primary, #eb5e28);
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 1px var(--color-primary);
   }
 
   .popper-error {
     font-size: 0.75rem;
-    color: var(--color-error, #ef4444);
+    color: var(--color-error);
     line-height: 1.2;
   }
 
@@ -286,31 +286,31 @@
   }
 
   .popper-actions .btn-cancel {
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--color-overlay-text, #ccc);
+    background: var(--color-control);
+    color: var(--color-text);
   }
 
   .popper-actions .btn-cancel:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.15);
-    color: #fff;
+    background: var(--color-control-hover);
+    color: var(--color-text);
   }
 
   .popper-actions .btn-clear {
-    background: rgba(239, 68, 68, 0.15);
-    color: #fca5a5;
-    border: 1px solid rgba(239, 68, 68, 0.3);
+    background: var(--color-error-soft);
+    color: var(--color-error);
+    border: 1px solid var(--color-error-border);
   }
 
   .popper-actions .btn-clear:hover:not(:disabled) {
-    background: rgba(239, 68, 68, 0.25);
+    background: var(--color-error-border);
   }
 
   .popper-actions .btn-save {
-    background: var(--color-primary, #eb5e28);
-    color: #fff;
+    background: var(--color-primary);
+    color: var(--color-text-on-accent);
   }
 
   .popper-actions .btn-save:hover:not(:disabled) {
-    background: var(--color-primary-hover, #d44d18);
+    background: var(--color-primary-hover);
   }
 </style>

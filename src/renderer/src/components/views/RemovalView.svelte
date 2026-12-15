@@ -107,7 +107,7 @@
   .element-info {
     margin: 1rem 0;
     padding: 0.5rem;
-    background-color: var(--color-background-glass-2);
+    background-color: var(--color-panel-inset);
     border-radius: 0.25rem;
   }
 
@@ -122,7 +122,7 @@
   .hint-text {
     font-size: 0.85rem;
     margin: 0;
-    color: var(--color-text-dimmed, #aaa);
+    color: var(--color-text-muted);
     max-width: 250px;
     line-height: 1.3;
   }
@@ -140,7 +140,7 @@
   }
 
   button.danger {
-    background-color: var(--color-accent-danger);
-    color: var(--color-text-button);
+    background-color: var(--color-error);
+    color: var(--color-text-on-accent);
   }
 </style>

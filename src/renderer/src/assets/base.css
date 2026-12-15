@@ -1,4 +1,10 @@
 @import './tokens.css';
+@import './theme-light.css';
+
+/* Native controls (checkboxes, scrollbars, number spinners) follow the theme too */
+:root {
+  color-scheme: light dark;
+}
 
 *,
 *::before,

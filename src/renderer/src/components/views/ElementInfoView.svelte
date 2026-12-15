@@ -145,7 +145,7 @@
     align-items: center;
     height: 100%;
     text-align: center;
-    color: var(--color-text-overlay-secondary);
+    color: var(--color-text-muted);
   }
   .header-row {
     display: flex;
@@ -156,19 +156,19 @@
   .title {
     margin: 0;
     font-size: 1.1rem;
-    color: var(--color-text-overlay);
+    color: var(--color-text);
   }
   .footer-actions {
     margin-top: 1.5rem;
     padding-top: 1rem;
-    border-top: 1px solid var(--color-border-overlay-subtle, rgba(255, 255, 255, 0.1));
+    border-top: 1px solid var(--color-border-subtle);
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
   }
   .export-btn {
-    background-color: var(--color-action-primary, #6200ee);
-    color: white;
+    background-color: var(--color-primary);
+    color: var(--color-text-on-accent);
     border: none;
     padding: 0.4rem 0.8rem;
     border-radius: 4px;
@@ -179,23 +179,23 @@
     align-self: flex-start;
   }
   .export-btn:hover:not(:disabled) {
-    background-color: var(--color-action-primary-hover, #7722ff);
+    background-color: var(--color-primary-hover);
   }
   .export-btn:disabled {
     opacity: 0.6;
     cursor: not-allowed;
   }
   .message-banner {
-    background-color: var(--color-background-glass-3, rgba(255, 255, 255, 0.1));
-    color: var(--color-text-success, #00c853);
+    background-color: var(--color-panel-strong);
+    color: var(--color-success);
     padding: 0.5rem;
     border-radius: 4px;
     font-size: 0.8rem;
-    border: 1px solid var(--color-border-success, rgba(0, 200, 83, 0.3));
+    border: 1px solid var(--color-success-border);
   }
   .message-banner.error {
-    color: var(--color-text-error, #ff1744);
-    border-color: var(--color-border-error, rgba(255, 23, 68, 0.3));
+    color: var(--color-error);
+    border-color: var(--color-error-border);
   }
 
   ul {
@@ -215,11 +215,11 @@
     padding: 0;
     cursor: pointer;
     font-size: 0.75rem;
-    color: var(--color-text-overlay-secondary);
+    color: var(--color-text-muted);
   }
 
   .link-btn:hover {
-    color: var(--color-text-overlay);
+    color: var(--color-text);
     text-decoration: underline;
   }
 </style>

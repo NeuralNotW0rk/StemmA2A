@@ -238,7 +238,7 @@
   .header-row .list-title {
     margin: 0;
     font-weight: 500;
-    color: var(--color-overlay-text);
+    color: var(--color-text);
   }
   .small-btn {
     min-width: 0;
@@ -256,7 +256,7 @@
     flex-direction: column;
     gap: 0.5rem;
     padding-bottom: 0.5rem;
-    border-bottom: 1px solid var(--color-border-glass-1);
+    border-bottom: 1px solid var(--color-border-subtle);
   }
   .list-item-container:last-child {
     border-bottom: none;
@@ -288,9 +288,9 @@
   .strength-control input {
     flex-grow: 1;
     min-width: 0;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--color-overlay-border-primary, rgba(255, 255, 255, 0.1));
-    color: var(--color-overlay-text);
+    background: var(--color-control-faint);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
     padding: 0.35rem;
     border-radius: 0.25rem;
     font-size: 0.8rem;
@@ -304,8 +304,8 @@
   .batch-toggle {
     flex-shrink: 0;
     background: none;
-    border: 1px solid var(--color-overlay-border-primary, rgba(255, 255, 255, 0.2));
-    color: var(--color-overlay-text);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
     cursor: pointer;
     width: 20px;
     height: 20px;
@@ -320,8 +320,8 @@
     transition: all 0.2s ease;
   }
   .batch-toggle:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: var(--color-overlay-text);
+    background: var(--color-control);
+    border-color: var(--color-text);
   }
   .remove-button {
     flex-shrink: 0;
@@ -338,14 +338,14 @@
     padding: 0;
     font-size: 12px;
     background-color: transparent;
-    border: 1px solid var(--color-border-glass-1);
+    border: 1px solid var(--color-border-subtle);
     color: var(--color-text-muted);
     transition: all 0.2s ease;
   }
   .remove-button:hover {
     background-color: var(--color-error);
     border-color: var(--color-error);
-    color: white;
+    color: var(--color-text-on-accent);
     transform: scale(1.05);
   }
   .remove-button:active {

@@ -113,7 +113,7 @@
   .header-row .list-title {
     margin: 0;
     font-weight: 500;
-    color: var(--color-overlay-text);
+    color: var(--color-text);
   }
   .small-btn {
     min-width: 0;
@@ -131,9 +131,9 @@
     align-items: flex-start;
     gap: 0.75rem;
     padding: 0.6rem 0.75rem;
-    border: 1px solid var(--color-border-glass-1);
+    border: 1px solid var(--color-border-subtle);
     border-radius: 0.375rem;
-    background: rgba(255, 255, 255, 0.02);
+    background: var(--color-control-faint);
     cursor: pointer;
   }
   .preset-row.done {
@@ -153,7 +153,7 @@
     gap: 0.2rem;
   }
   .preset-title {
-    color: var(--color-overlay-text);
+    color: var(--color-text);
     font-size: 0.9rem;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -161,12 +161,12 @@
   }
   .preset-title.untitled {
     font-style: italic;
-    color: var(--color-text-muted, #aaa);
+    color: var(--color-text-muted);
   }
   .preset-details,
   .preset-source {
     font-size: 0.78rem;
-    color: var(--color-text-muted, #aaa);
+    color: var(--color-text-muted);
   }
   .preset-source {
     overflow: hidden;
@@ -176,7 +176,7 @@
   .preset-status {
     flex-shrink: 0;
     font-size: 0.75rem;
-    color: var(--color-text-muted, #aaa);
+    color: var(--color-text-muted);
     white-space: nowrap;
   }
 </style>

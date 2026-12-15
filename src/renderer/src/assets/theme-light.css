@@ -1,0 +1,48 @@
+/* Light values for the tokens in tokens.css. The main process sets nativeTheme from the saved choice,
+   which is what this media query follows. Only the app loads this file: the docs embeds stay dark. */
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-background: #f1f5f9;
+    --color-canvas-start: #f8fafc;
+    --color-canvas-end: #e2e8f0;
+
+    --color-panel: rgba(255, 255, 255, 0.75);
+    --color-panel-inset: rgba(15, 23, 42, 0.05);
+    --color-panel-strong: rgba(255, 255, 255, 0.9);
+    --color-popover: rgba(255, 255, 255, 0.85);
+    --color-menu: rgba(255, 255, 255, 0.97);
+    --color-raised: #ffffff;
+    --color-scrim: rgba(241, 245, 249, 0.75);
+    --color-shadow: rgba(15, 23, 42, 0.2);
+    --color-shadow-soft: rgba(15, 23, 42, 0.08);
+
+    --color-control-faint: rgba(15, 23, 42, 0.03);
+    --color-control: rgba(15, 23, 42, 0.06);
+    --color-control-hover: rgba(15, 23, 42, 0.12);
+    --color-track: rgba(15, 23, 42, 0.2);
+    --color-track-hover: rgba(15, 23, 42, 0.35);
+
+    --color-border-subtle: rgba(15, 23, 42, 0.12);
+    --color-border: rgba(15, 23, 42, 0.22);
+
+    --color-text: #0f172a;
+    --color-text-secondary: rgba(15, 23, 42, 0.8);
+    --color-text-muted: rgba(15, 23, 42, 0.68);
+
+    --color-primary-soft: color-mix(in srgb, var(--color-primary) 16%, transparent);
+    --color-primary-text: #7e22ce;
+
+    --color-error: #dc2626;
+    --color-success: #15803d;
+    --color-warning: #b45309;
+    --color-info: #2563eb;
+
+    --color-badge-dsp: #475569;
+    --color-badge-evolution: #7e22ce;
+    --color-badge-generative: #1d4ed8;
+
+    --graph-label: #0f172a;
+    --graph-label-background: #ffffff;
+    --graph-container: #ffffff;
+  }
+}

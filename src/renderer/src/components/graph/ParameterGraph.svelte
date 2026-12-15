@@ -8,7 +8,7 @@
   import cxtmenu from 'cytoscape-cxtmenu'
   import popper from 'cytoscape-popper'
   import { createPopper } from '@popperjs/core'
-  import graphStyle from './Style'
+  import { buildGraphStyle } from './Style'
   import layoutConfig from './Layout'
   import NodePropertyPopper from './NodePropertyPopper.svelte'
   import { nodeElementTip, edgeElementTip } from './ElementTips'
@@ -18,6 +18,7 @@
   import { engineUnavailableReason, runsOnEngine } from '../../utils/engine-connection'
   import { GROUPING_CONFIG } from '../../utils/app-config'
   import { projectRoomView } from '../../utils/rooms'
+  import { resolveGraphColors, type GraphColors } from '../../utils/graph-colors'
 
   interface FitPadding {
     top: number
@@ -41,6 +42,8 @@
     // Viewport padding when fitting the graph. By default room is left for the app's side panels;
     // embeds without those panels (the docs site) pass their own
     fitPadding?: FitPadding
+    // Node and edge colors; a new object also makes the graph pick up a theme change
+    colors?: GraphColors
     operations?: any[]
     onaudioSelect?: (data: any) => void
     onexport?: (data: { names: string[]; isGroup?: boolean }) => void
@@ -81,6 +84,7 @@
     hideEvolutionaryEdges = false,
     hideAllEdges = false,
     fitPadding,
+    colors = resolveGraphColors('dark', 'default'),
     operations: operationsProp = [],
     onaudioSelect,
     onimportGrating,
@@ -767,6 +771,14 @@
     }
   })
 
+  // Restyles in place: positions, selection and zoom are untouched
+  $effect(() => {
+    const style = buildGraphStyle(colors)
+    if (isInitialized && cy) {
+      cy.style(style)
+    }
+  })
+
   async function initializeGraph(): Promise<void> {
     cytoscape.use(fcose)
     cytoscape.use(cxtmenu)
@@ -774,7 +786,7 @@
 
     cy = cytoscape({
       container: graphContainer,
-      style: graphStyle,
+      style: buildGraphStyle(colors),
       layout: { name: 'grid' },
       maxZoom: 3,
       minZoom: 0.1
@@ -2101,8 +2113,8 @@
     min-height: 0;
     background: linear-gradient(
       135deg,
-      var(--color-background-dark) 0%,
-      var(--color-background-medium) 100%
+      var(--color-canvas-start) 0%,
+      var(--color-canvas-end) 100%
     );
   }
 
@@ -2124,11 +2136,11 @@
   .operations-command-palette {
     position: fixed;
     width: 280px;
-    background: var(--color-background-glass-2, rgba(20, 20, 25, 0.85));
+    background: var(--color-popover);
     backdrop-filter: blur(12px);
-    border: 1px solid var(--color-overlay-border-primary, rgba(255, 255, 255, 0.15));
+    border: 1px solid var(--color-border);
     border-radius: 8px;
-    box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 32px 0 var(--color-shadow);
     z-index: 10000;
     overflow: hidden;
     display: flex;
@@ -2141,13 +2153,13 @@
     display: flex;
     align-items: center;
     padding: 0.75rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    background: rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid var(--color-border-subtle);
+    background: var(--color-control-faint);
     gap: 0.5rem;
   }
 
   .search-icon {
-    color: var(--color-text-muted, #888);
+    color: var(--color-text-muted);
     opacity: 0.7;
     flex-shrink: 0;
   }
@@ -2156,7 +2168,7 @@
     background: none;
     border: none;
     outline: none;
-    color: var(--color-overlay-text, #fff);
+    color: var(--color-text);
     font-size: 0.9rem;
     width: 100%;
     padding: 0;
@@ -2171,7 +2183,7 @@
   .status-message {
     padding: 1.5rem 1rem;
     text-align: center;
-    color: var(--color-text-muted, #888);
+    color: var(--color-text-muted);
     font-size: 0.85rem;
     display: flex;
     flex-direction: column;
@@ -2186,7 +2198,7 @@
   }
 
   .operation-item {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    border-bottom: 1px solid var(--color-border-subtle);
   }
 
   .operation-item:last-child {
@@ -2201,14 +2213,14 @@
     border: none;
     border-radius: 0;
     padding: 0.75rem 1rem;
-    color: var(--color-overlay-text, #fff);
+    color: var(--color-text);
     cursor: pointer;
     transition: background 0.15s;
     min-height: auto;
   }
 
   .operation-item.active button {
-    background: var(--color-primary-t-30, rgba(235, 94, 40, 0.2));
+    background: var(--color-primary-soft);
   }
 
   /* Needs the remote engine, which can't be reached; it still opens, to explain why it can't run */
@@ -2233,33 +2245,33 @@
     font-size: 0.65rem;
     padding: 0.1rem 0.4rem;
     border-radius: 4px;
-    background: rgba(255, 255, 255, 0.1);
-    color: var(--color-text-muted, #aaa);
+    background: var(--color-control);
+    color: var(--color-text-muted);
     text-transform: uppercase;
     font-weight: 500;
   }
 
   .op-badge.dsp {
-    background: rgba(148, 163, 184, 0.15);
-    color: #cbd5e1;
-    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: color-mix(in srgb, var(--color-badge-dsp) 18%, transparent);
+    color: var(--color-badge-dsp);
+    border: 1px solid color-mix(in srgb, var(--color-badge-dsp) 35%, transparent);
   }
 
   .op-badge.evolution {
-    background: rgba(168, 85, 247, 0.2);
-    color: #d8b4fe;
-    border: 1px solid rgba(168, 85, 247, 0.35);
+    background: color-mix(in srgb, var(--color-badge-evolution) 18%, transparent);
+    color: var(--color-badge-evolution);
+    border: 1px solid color-mix(in srgb, var(--color-badge-evolution) 35%, transparent);
   }
 
   .op-badge.generative {
-    background: rgba(59, 130, 246, 0.2);
-    color: #93c5fd;
-    border: 1px solid rgba(59, 130, 246, 0.35);
+    background: color-mix(in srgb, var(--color-badge-generative) 18%, transparent);
+    color: var(--color-badge-generative);
+    border: 1px solid color-mix(in srgb, var(--color-badge-generative) 35%, transparent);
   }
 
   .op-desc {
     font-size: 0.75rem;
-    color: var(--color-text-muted, #888);
+    color: var(--color-text-muted);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

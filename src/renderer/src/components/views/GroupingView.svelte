@@ -168,8 +168,8 @@
     justify-content: flex-end;
     gap: 1rem;
     padding: 1rem;
-    border-top: 1px solid var(--color-border-glass-1);
-    background-color: var(--color-background-glass-2);
+    border-top: 1px solid var(--color-border-subtle);
+    background-color: var(--color-panel-inset);
     flex-shrink: 0;
   }
 </style>

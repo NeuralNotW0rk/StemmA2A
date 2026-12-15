@@ -1364,7 +1364,7 @@
     padding: 1rem;
   }
   .op-description {
-    color: var(--color-text-muted, #aaa);
+    color: var(--color-text-muted);
     font-size: 0.9rem;
     margin-bottom: 1.5rem;
     line-height: 1.4;
@@ -1377,21 +1377,21 @@
     font-size: 0.85rem;
     background: none;
     border: none;
-    color: var(--color-text-muted, #aaa);
+    color: var(--color-text-muted);
     cursor: pointer;
   }
   .back-btn:hover {
-    color: var(--color-overlay-text);
+    color: var(--color-text);
   }
   .centered-text {
     text-align: center;
     padding: 2rem 1rem;
-    color: var(--color-text-muted, #aaa);
+    color: var(--color-text-muted);
   }
   .error-message {
     padding: 1rem;
-    color: var(--color-error, #ef4444);
-    background: rgba(239, 68, 68, 0.1);
+    color: var(--color-error);
+    background: var(--color-error-soft);
     border-radius: 0.25rem;
     margin-bottom: 1rem;
   }
@@ -1400,14 +1400,14 @@
     justify-content: flex-end;
     gap: 1rem;
     padding: 1rem;
-    border-top: 1px solid var(--color-border-glass-1);
-    background-color: var(--color-background-glass-2);
+    border-top: 1px solid var(--color-border-subtle);
+    background-color: var(--color-panel-inset);
     flex-shrink: 0;
   }
   .options {
     margin-top: 1.5rem;
     padding-top: 1rem;
-    border-top: 1px solid var(--color-border-glass-1);
+    border-top: 1px solid var(--color-border-subtle);
   }
   .options label {
     display: flex;
@@ -1415,7 +1415,7 @@
     gap: 0.5rem;
     cursor: pointer;
     font-size: 0.9rem;
-    color: var(--color-overlay-text);
+    color: var(--color-text);
   }
   .options input[type='checkbox'] {
     cursor: pointer;
@@ -1427,8 +1427,8 @@
   .grating-overrides-form {
     margin-top: 0.5rem;
     padding: 0.75rem;
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid var(--color-border-glass-1);
+    background: var(--color-control-faint);
+    border: 1px solid var(--color-border-subtle);
     border-radius: 0.375rem;
     display: flex;
     flex-direction: column;
@@ -1443,18 +1443,18 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+    border-bottom: 1px dashed var(--color-border-subtle);
     padding-bottom: 0.25rem;
   }
   .element-address {
     font-size: 0.8rem;
     font-weight: 500;
-    color: var(--color-overlay-text);
+    color: var(--color-text);
   }
   .element-kernel-badge {
     font-size: 0.7rem;
-    background: var(--color-accent-primary, #6366f1);
-    color: white;
+    background: var(--color-primary);
+    color: var(--color-text-on-accent);
     padding: 0.1rem 0.4rem;
     border-radius: 0.25rem;
     text-transform: uppercase;
@@ -1467,7 +1467,7 @@
   }
   .sub-label {
     display: block;
-    color: var(--color-text-muted, #aaa);
+    color: var(--color-text-muted);
     font-size: 0.8rem;
     font-weight: 500;
   }
@@ -1479,12 +1479,12 @@
   }
   .sub-field-label {
     font-size: 0.75rem;
-    color: var(--color-text-muted, #aaa);
+    color: var(--color-text-muted);
     font-weight: 500;
   }
   .sub-tabs {
     display: flex;
-    border: 1px solid var(--color-overlay-border-primary, rgba(255, 255, 255, 0.1));
+    border: 1px solid var(--color-border);
     border-radius: 0.25rem;
     overflow: hidden;
   }
@@ -1492,7 +1492,7 @@
     flex: 1;
     background: transparent;
     border: none;
-    color: var(--color-text-muted, #aaa);
+    color: var(--color-text-muted);
     padding: 0.3rem;
     cursor: pointer;
     font-size: 0.75rem;
@@ -1500,11 +1500,11 @@
     transition: all 0.2s ease;
   }
   .sub-tab-btn.active {
-    background: var(--color-accent-primary, #6366f1);
-    color: white;
+    background: var(--color-primary);
+    color: var(--color-text-on-accent);
   }
   .sub-tab-btn:hover:not(.active) {
-    background: rgba(255, 255, 255, 0.05);
+    background: var(--color-control-faint);
   }
   .horizontal-fields {
     display: flex;
@@ -1520,7 +1520,7 @@
   }
   .sub-value {
     font-size: 0.8rem;
-    color: var(--color-accent-primary, #6366f1);
+    color: var(--color-primary-text);
     font-weight: 600;
   }
   .sub-input-row {
@@ -1531,9 +1531,9 @@
   .sub-input-row > input[type='text'],
   .sub-input-row > input[type='number'] {
     flex-grow: 1;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--color-overlay-border-primary, rgba(255, 255, 255, 0.1));
-    color: var(--color-overlay-text);
+    background: var(--color-control-faint);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
     padding: 0.35rem;
     border-radius: 0.25rem;
     font-size: 0.8rem;
@@ -1550,8 +1550,8 @@
   }
   .sub-action-btn {
     background: none;
-    border: 1px solid var(--color-overlay-border-primary, rgba(255, 255, 255, 0.2));
-    color: var(--color-overlay-text);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
     cursor: pointer;
     width: 20px;
     height: 20px;
@@ -1567,7 +1567,7 @@
     transition: all 0.2s ease;
   }
   .sub-action-btn:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: var(--color-overlay-text);
+    background: var(--color-control);
+    border-color: var(--color-text);
   }
 </style>

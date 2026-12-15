@@ -138,13 +138,13 @@
     padding: 0.5rem;
   }
   .description {
-    color: var(--color-text-overlay-secondary);
+    color: var(--color-text-muted);
     font-size: 0.875rem;
     margin: 0;
     word-break: break-all;
   }
   .path-preview {
-    color: var(--color-text-overlay-primary);
+    color: var(--color-text-secondary);
     font-family: monospace;
   }
   .field-error {
@@ -158,14 +158,14 @@
   }
   label {
     font-weight: 600;
-    color: var(--color-text-overlay-primary);
+    color: var(--color-text-secondary);
   }
   input {
     padding: 0.75rem;
-    background: var(--color-background-glass-1);
-    border: 1px solid var(--color-overlay-border-primary);
+    background: var(--color-panel);
+    border: 1px solid var(--color-border);
     border-radius: 0.375rem;
-    color: var(--color-overlay-text);
+    color: var(--color-text);
   }
   input:focus {
     outline: none;
@@ -180,7 +180,7 @@
     flex: 1;
     min-width: 0;
     font-style: italic;
-    color: var(--color-text-overlay-secondary);
+    color: var(--color-text-muted);
     font-size: 0.875rem;
     white-space: nowrap;
     overflow: hidden;
@@ -194,8 +194,8 @@
   }
   .error-message {
     color: var(--color-error);
-    background-color: var(--color-error-t-10);
-    border: 1px solid var(--color-error-t-50);
+    background-color: var(--color-error-soft);
+    border: 1px solid var(--color-error-border);
     padding: 0.75rem;
     border-radius: 0.375rem;
     font-size: 0.875rem;

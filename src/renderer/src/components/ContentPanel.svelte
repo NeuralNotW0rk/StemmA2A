@@ -42,10 +42,10 @@
     bottom: 1rem;
     display: flex;
     flex-direction: column;
-    background: var(--color-background-glass-1);
-    border: 1px solid var(--color-border-glass-1);
+    background: var(--color-panel);
+    border: 1px solid var(--color-border-subtle);
     border-radius: 0.5rem;
-    color: var(--color-overlay-text);
+    color: var(--color-text);
     backdrop-filter: blur(10px);
     overflow: hidden;
   }
@@ -67,8 +67,8 @@
     justify-content: space-between;
     align-items: center;
     padding: 0.75rem 0.5rem 0.75rem 1rem;
-    border-bottom: 1px solid var(--color-border-glass-1);
-    background-color: var(--color-background-glass-2);
+    border-bottom: 1px solid var(--color-border-subtle);
+    background-color: var(--color-panel-inset);
     flex-shrink: 0;
   }
 
@@ -90,7 +90,7 @@
   .close-btn {
     background: none;
     border: none;
-    color: var(--color-overlay-text);
+    color: var(--color-text);
     font-size: 1.5rem;
     line-height: 1;
     cursor: pointer;
@@ -120,11 +120,11 @@
   }
 
   .panel-body::-webkit-scrollbar-thumb {
-    background-color: var(--color-overlay-border-primary);
+    background-color: var(--color-track);
     border-radius: 4px;
   }
 
   .panel-body::-webkit-scrollbar-thumb:hover {
-    background-color: var(--color-overlay-border-secondary);
+    background-color: var(--color-track-hover);
   }
 </style>

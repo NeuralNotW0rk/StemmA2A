@@ -22,6 +22,7 @@
     onupdateLabels?: () => void
     onrepairEdges?: () => void
     oncleanup?: () => void
+    onappearance?: () => void
     showSpringEdges?: boolean
     showDetailedLabels?: boolean
     showEdgeLabels?: boolean
@@ -46,6 +47,7 @@
     onupdateLabels,
     onrepairEdges,
     oncleanup,
+    onappearance,
     showSpringEdges = $bindable(false),
     showDetailedLabels = $bindable(false),
     showEdgeLabels = $bindable(false),
@@ -112,6 +114,8 @@
       'Rebuilds the structural edges, such as generated from and parent of, from what each node recorded about how it was made. Use it if edges look missing or wrong, for example after an interrupted job.',
     cleanup:
       'Finds files in the project folder that no element uses any more, and moves the ones you choose to the project trash, where they can be restored or deleted for good. Unavailable while jobs are running.',
+    appearance:
+      'Switches between the dark and light themes, and sets the colors of nodes, edges and highlights in the graph. Applies to every project on this machine.',
     evolutionaryEdges:
       'Hides or shows the lineage edges between individuals. While hidden, they still appear for the node you select, so a large lineage stays readable.',
     allEdges:
@@ -428,6 +432,17 @@
           <div class="dropdown-divider"></div>
           <button
             class="dropdown-item"
+            onclick={(): void => {
+              onappearance?.()
+              showUtilitiesMenu = false
+            }}
+            data-tip={TIPS.appearance}
+            data-tip-title="Appearance"
+          >
+            Appearance...
+          </button>
+          <button
+            class="dropdown-item"
             onclick={toggleEvolutionaryEdges}
             data-tip={TIPS.evolutionaryEdges}
             data-tip-title="Evolutionary Edges"
@@ -492,8 +507,8 @@
     align-items: center;
     justify-content: space-between;
     padding: 0.75rem 1.5rem;
-    background: var(--color-background-glass-1);
-    border-bottom: 1px solid var(--color-border-glass-1);
+    background: var(--color-panel);
+    border-bottom: 1px solid var(--color-border-subtle);
     backdrop-filter: blur(10px);
   }
 
@@ -511,9 +526,9 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    background: var(--color-border-glass-1);
-    border: 1px solid var(--color-overlay-border-primary);
-    color: var(--color-overlay-text);
+    background: var(--color-control);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
     padding: 0.5rem 1rem;
     border-radius: 0.375rem;
     cursor: pointer;
@@ -521,7 +536,7 @@
   }
 
   .project-button:hover {
-    background: var(--color-background-glass-hover-1);
+    background: var(--color-control-hover);
   }
 
   .chevron {
@@ -537,8 +552,8 @@
     top: 100%;
     left: 0;
     min-width: 260px;
-    background: var(--color-background-glass-4);
-    border: 1px solid var(--color-overlay-border-primary);
+    background: var(--color-menu);
+    border: 1px solid var(--color-border);
     border-radius: 0.375rem;
     margin-top: 0.25rem;
     max-height: 300px;
@@ -559,13 +574,13 @@
     padding-right: 0.5rem;
   }
   .dropdown-item-container:hover {
-    background: var(--color-border-glass-1);
+    background: var(--color-control);
   }
 
   .remove-recent {
     background: none;
     border: none;
-    color: var(--color-text-overlay-secondary);
+    color: var(--color-text-muted);
     cursor: pointer;
     font-size: 1.2rem;
     padding: 0 0.5rem;
@@ -574,15 +589,15 @@
   }
   .remove-recent:hover {
     opacity: 1;
-    background: var(--color-background-glass-hover-1);
+    background: var(--color-control-hover);
   }
 
   .dropdown-header {
     padding: 0.5rem 1rem;
     font-size: 0.875rem;
     font-weight: 600;
-    border-bottom: 1px solid var(--color-border-glass-1);
-    color: var(--color-text-overlay-primary);
+    border-bottom: 1px solid var(--color-border-subtle);
+    color: var(--color-text-secondary);
   }
 
   .dropdown-item {
@@ -591,7 +606,7 @@
     padding: 0.5rem 1rem;
     background: none;
     border: none;
-    color: var(--color-overlay-text);
+    color: var(--color-text);
     text-align: left;
     cursor: pointer;
     transition: background-color 0.2s;
@@ -603,25 +618,25 @@
   .recent-project-path {
     display: block;
     font-size: 0.75rem;
-    color: var(--color-text-overlay-secondary);
+    color: var(--color-text-muted);
     opacity: 0.8;
   }
 
   .dropdown-divider {
     height: 1px;
-    background-color: var(--color-border-glass-1);
+    background-color: var(--color-control);
     margin: 0.5rem 0;
   }
 
   .dropdown-empty {
     padding: 1rem;
     text-align: center;
-    color: var(--color-text-overlay-secondary);
+    color: var(--color-text-muted);
     font-style: italic;
   }
 
   .current-project {
-    color: var(--color-overlay-text);
+    color: var(--color-text);
     font-size: 0.875rem;
     font-style: italic;
     opacity: 0.7;
@@ -653,9 +668,9 @@
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    background: var(--color-border-glass-1);
-    border: 1px solid var(--color-overlay-border-primary);
-    color: var(--color-overlay-text);
+    background: var(--color-control);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
     padding: 0.5rem 1rem;
     border-radius: 0.375rem;
     cursor: pointer;
@@ -663,7 +678,7 @@
   }
 
   .toolbar-button:hover {
-    background: var(--color-background-glass-hover-1);
+    background: var(--color-control-hover);
     transform: translateY(-1px);
   }
 </style>

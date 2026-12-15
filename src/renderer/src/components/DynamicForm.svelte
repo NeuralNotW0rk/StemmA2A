@@ -661,8 +661,8 @@
 
   .action-btn {
     background: none;
-    border: 1px solid var(--color-overlay-border-primary);
-    color: var(--color-overlay-text);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
     cursor: pointer;
     width: 24px;
     height: 24px;
@@ -687,9 +687,9 @@
 
   .readonly-value {
     padding: 0.5rem 0.75rem;
-    border: 1px dashed var(--color-border-glass-1);
+    border: 1px dashed var(--color-border-subtle);
     border-radius: 0.375rem;
-    color: var(--color-text-overlay-secondary);
+    color: var(--color-text-muted);
   }
 
   .input-row > input[type='text'],
@@ -704,9 +704,9 @@
   textarea,
   select {
     width: 100%;
-    background: var(--color-border-glass-1);
-    border: 1px solid var(--color-overlay-border-primary);
-    color: var(--color-overlay-text);
+    background: var(--color-control);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
     padding: 0.5rem;
     border-radius: 0.375rem;
     box-sizing: border-box;
@@ -719,17 +719,17 @@
 
   .path-input input {
     flex: 1;
-    background: var(--color-border-glass-1);
-    border: 1px solid var(--color-overlay-border-primary);
-    color: var(--color-overlay-text);
+    background: var(--color-control);
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
     padding: 0.5rem;
     border-radius: 0.375rem;
   }
 
   .path-input button {
-    background: var(--color-primary-t-30);
-    border: 1px solid var(--color-primary-t-50);
-    color: var(--color-overlay-text);
+    background: var(--color-primary-soft);
+    border: 1px solid var(--color-primary-border);
+    color: var(--color-text);
     padding: 0.5rem 1rem;
     border-radius: 0.375rem;
     cursor: pointer;

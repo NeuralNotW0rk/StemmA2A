@@ -211,11 +211,11 @@
     gap: 0.75rem;
     width: 90%;
     max-width: 500px;
-    background: var(--color-background-glass-1);
-    border: 1px solid var(--color-border-glass-1);
+    background: var(--color-panel);
+    border: 1px solid var(--color-border-subtle);
     border-radius: 0.5rem;
     padding: 0.5rem;
-    color: var(--color-overlay-text);
+    color: var(--color-text);
     backdrop-filter: blur(10px);
   }
 
@@ -246,14 +246,14 @@
 
   .time-display {
     font-size: 0.75rem;
-    color: var(--color-text-overlay-primary);
+    color: var(--color-text-secondary);
     font-family: 'JetBrains Mono', monospace;
     white-space: nowrap;
   }
 
   .progress-bar {
     height: 4px;
-    background: var(--color-overlay-border-primary);
+    background: var(--color-track);
     border-radius: 2px;
     cursor: pointer;
   }
@@ -269,7 +269,7 @@
   .volume-button {
     background: var(--color-primary);
     border: none;
-    color: var(--color-overlay-text);
+    color: var(--color-text-on-accent);
     width: 36px;
     height: 36px;
     border-radius: 50%;
@@ -299,12 +299,13 @@
 
   .close-button,
   .volume-button {
-    background: var(--color-border-glass-1);
+    background: var(--color-control);
+    color: var(--color-text);
   }
 
   .close-button:hover,
   .volume-button:hover {
-    background: var(--color-overlay-border-primary);
+    background: var(--color-track);
   }
 
   .volume-control {
@@ -318,7 +319,7 @@
     bottom: calc(100% + 0.5rem);
     left: 50%;
     transform: translateX(-50%);
-    background: var(--color-background-glass-3);
+    background: var(--color-panel-strong);
     backdrop-filter: blur(10px);
     border-radius: 0.5rem;
     padding: 1rem 0.5rem;
@@ -343,7 +344,7 @@
   /* Webkit (Chrome, Safari) */
   .volume-slider::-webkit-slider-runnable-track {
     height: 4px;
-    background: var(--color-overlay-border-primary);
+    background: var(--color-track);
     border-radius: 2px;
   }
 
@@ -361,7 +362,7 @@
   /* Firefox */
   .volume-slider::-moz-range-track {
     height: 4px;
-    background: var(--color-overlay-border-primary);
+    background: var(--color-track);
     border-radius: 2px;
   }
 
