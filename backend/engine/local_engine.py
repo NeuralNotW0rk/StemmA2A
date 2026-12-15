@@ -26,7 +26,7 @@ from utils.audio import save_audio
 from evolution.genome import LoRAGenome, express_to_grating
 
 from diffracture import Actant
-from diffracture.topology.grating import Grating as DiffractureGrating
+from diffracture.topology.grating import Grating as DiffractureGrating, IncompatibleGratingError
 from diffracture.analysis.clustering import FeatureClusteringPipeline
 
 # The job the worker is running, so operations can report which stage it is at
@@ -205,6 +205,20 @@ class LocalEngine(Engine):
         raise_if_cancelled()
         return model_element, adapter
 
+    async def _check_grating_logic(self, model_element: GraphElement, grating_element: GraphElement) -> list[str]:
+        """Worker side of Engine.check_grating."""
+        model_element, adapter = self._get_adapter(model_element)
+        if getattr(adapter, 'model', None) is None:
+            raise RuntimeError(f"Adapter '{model_element.adapter}' does not expose a loaded 'model' to check the grating against.")
+        return DiffractureGrating.load(grating_element.file.path).find_incompatibilities(adapter.model)
+
+    @staticmethod
+    def _require_compatible(grating: DiffractureGrating, model: torch.nn.Module, name: str) -> None:
+        """The hook injector skips elements that don't fit, which would silently give an unbent output."""
+        problems = grating.find_incompatibilities(model)
+        if problems:
+            raise IncompatibleGratingError(problems, name)
+
     async def _generate_logic(self, **kwargs) -> GraphElement:
         """
         The actual generation logic. Gets a cached model adapter and uses it to generate an output.
@@ -248,6 +262,7 @@ class LocalEngine(Engine):
                         if addr in grating.nodes:
                             grating.nodes[addr].metadata.update(meta_overrides)
 
+                    self._require_compatible(grating, adapter.model, f"Grating '{grating_element.name}'")
                     grating.to(model_device)
                     adapter.actant.activate(grating, injection_strategy="hook", strength=strength)
 
@@ -274,6 +289,7 @@ class LocalEngine(Engine):
                                     if addr in grating.nodes:
                                         grating.nodes[addr].metadata.update(meta_overrides)
 
+                        self._require_compatible(grating, adapter.model, f"Individual '{ind_element.name}'")
                         grating.to(model_device)
                         adapter.actant.activate(grating, injection_strategy="hook", strength=strength)
 

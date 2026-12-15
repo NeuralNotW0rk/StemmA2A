@@ -1,3 +1,4 @@
+import asyncio
 import os
 import tempfile
 import inspect
@@ -213,6 +214,25 @@ class Engine(ABC):
     @abstractmethod
     async def cluster_features(self, model_element: GraphElement, address: str, num_clusters: int) -> list[int]:
         pass
+
+    async def check_grating(self, model_element: GraphElement, grating_element: GratingArtifact) -> list[str]:
+        """
+        Describes every element of the grating that doesn't fit the model; empty when it all fits. Runs as
+        an engine job: the check needs the loaded model, which may exist only on a remote engine, and
+        going through the queue keeps it from unloading the model a running job is using.
+        """
+        job_id = await self.execute("check_grating", model_element=model_element, grating_element=grating_element)
+        while True:
+            status = await self.get_job_status(job_id)
+            state = status.get("status")
+            if state == "completed":
+                problems = status.get("result")
+                if not isinstance(problems, list):
+                    raise RuntimeError("The engine did not return a list of problems for the grating check.")
+                return problems
+            if state not in ("pending", "running"):
+                raise RuntimeError(f"Could not check the grating against the model: {status.get('error') or state}")
+            await asyncio.sleep(0.5)
 
     async def _cluster_features_logic(self, **kwargs) -> list[int]:
         """Logic wrapper used by the worker queue to execute feature clustering."""

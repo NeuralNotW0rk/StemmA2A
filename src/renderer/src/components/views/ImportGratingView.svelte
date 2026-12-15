@@ -4,6 +4,7 @@
   import NodeSelector from '../NodeSelector.svelte'
   import type { NodeData } from '../../utils/forms'
   import type { PanelMessage } from '../../utils/types'
+  import { addJob, pollJobStatus } from '../../utils/job-management'
 
   let { onclose, onrefresh, onError }: {
     onclose: () => void
@@ -42,14 +43,21 @@
 
     inProgress = true
     try {
-      await window.api.registerGrating({
+      const { job_id } = await window.api.registerGrating({
         name: name,
         checkpoint_path: checkpointPath,
         base_model_id: baseModel.id
       })
+      addJob(`Import Grating (${name})`, { model_id: baseModel.id }, 'running', job_id)
       onclose()
-      onrefresh()
-    } catch (e) {
+      pollJobStatus(job_id)
+        .then((): void => {
+          onrefresh()
+        })
+        .catch((err: unknown): void => {
+          console.error('Background grating import failed:', err)
+        })
+    } catch (e: unknown) {
       console.error('Failed to import grating:', e)
       const message = e instanceof Error ? e.message : String(e)
       onError({ title: 'Import Failed', message })

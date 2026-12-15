@@ -81,7 +81,7 @@ from operations import (
     dispatch_operation,
 )
 from diffracture import Actant
-from diffracture.topology.grating import Grating as DiffractureGrating
+from diffracture.topology.grating import Grating as DiffractureGrating, IncompatibleGratingError
 
 from param_graph.elements.artifacts.individual_element import Individual
 from param_graph.elements.artifacts.bundle_element import Bundle
@@ -985,15 +985,71 @@ async def export_shared_model():
         return jsonify({"error": str(e), "traceback": job_traceback(e)}), 500
 
 
+async def _import_grating_task(
+    job_id: str, name: str, path: Path, base_model: Model, graph: ParameterGraph, provider: EngineProvider
+) -> None:
+    """
+    Checks a grating file against its base model and adds it to the graph. The graph and provider are
+    those of the project the import was started in, as another may be opened while the check runs.
+    """
+    job = local_jobs[job_id]
+    try:
+        job["status"] = "running"
+        job["progress"] = {"value": 10, "total": 100, "description": "Reading grating file..."}
+        loaded_grating = DiffractureGrating.load(str(path))
+        element_id = uid_generator.from_module(loaded_grating)
+        grating_artifact = Grating(
+            id=element_id,
+            name=name,
+            context={},
+            file=Asset(path=str(path), uid=element_id, extension=path.suffix.lower()),
+            base_model_id=base_model.id,
+            elements=[{
+                "address": element.address,
+                "kernel_type": element.kernel_type,
+                "metadata": element.metadata
+            } for element in loaded_grating._nodes]
+        )
+
+        # No value/total: this may wait for other jobs and for the model to load
+        job["progress"] = {"description": "Checking the grating against the model..."}
+        problems = await provider.get_engine().check_grating(base_model, grating_artifact)
+        if problems:
+            raise IncompatibleGratingError(problems, f"Grating '{name}'")
+
+        with graph_lock:
+            if not graph.G.has_node(base_model.id):
+                raise ValueError(f"Base model '{base_model.name}' was removed while the grating was being imported.")
+            graph.add_element(grating_artifact)
+            graph.link(base_model, grating_artifact, relation='binds_to')
+            graph.save()
+
+        job["result"] = {
+            "message": "Grating registered successfully",
+            "grating": grating_artifact.to_dict(),
+            "node_id": grating_artifact.id,
+            "id": grating_artifact.id
+        }
+        job["progress"] = {"value": 100, "total": 100, "description": "Grating imported successfully."}
+        job["status"] = "completed"
+
+    except Exception as e:
+        print(f"Failed to import grating: {e}")
+        traceback.print_exc()
+        job["progress"] = None
+        job["error"] = str(e)
+        job["traceback"] = job_traceback(e)
+        job["status"] = "failed"
+
+
 @app.route("/register_grating", methods=["POST"])
 def register_grating():
-    """Register a new Grating and bind it to a base model."""
-    if param_graph is None:
+    """Starts a background job that imports a grating file and binds it to a base model it fits."""
+    if param_graph is None or engine_provider is None:
         return jsonify({"error": "No project loaded"}), 400
-    
+
     try:
-        data = request.get_json()
-        grating_name = data.get("name", "New Grating")
+        data = request.get_json() or {}
         checkpoint_path = data.get("checkpoint_path")
         base_model_id = data.get("base_model_id")
 
@@ -1005,45 +1061,37 @@ def register_grating():
             return jsonify({"error": f"Grating path '{checkpoint_path}' does not exist or is not a file."}), 400
 
         with graph_lock:
-            base_model = param_graph.get_element(base_model_id)
-            if not base_model:
-                return jsonify({"error": f"Base model '{base_model_id}' not found."}), 404
+            base_model = param_graph.get_element(base_model_id) if param_graph.G.has_node(base_model_id) else None
+        if base_model is None:
+            return jsonify({"error": f"Base model '{base_model_id}' not found."}), 404
+        if not isinstance(base_model, Model):
+            return jsonify({"error": f"Node '{base_model_id}' is not a valid model."}), 400
 
-            # Temporarily load the grating to generate a hash from its modules
-            loaded_grating = DiffractureGrating.load(str(path_obj.resolve()))
-            element_id = uid_generator.from_module(loaded_grating)
+        job_id = f"import_grating_{uuid.uuid4().hex[:12]}"
+        local_jobs[job_id] = {
+            "status": "pending",
+            "progress": {"value": 0, "total": 100, "description": "Starting grating import..."},
+            "result": None,
+            "error": None,
+            "traceback": None,
+            "name": "Import Grating"
+        }
 
-            elements_config = [{
-                "address": element.address,
-                "kernel_type": element.kernel_type,
-                "metadata": element.metadata
-            } for element in loaded_grating._nodes]
+        task = _import_grating_task(
+            job_id, data.get("name") or "New Grating", path_obj.resolve(), base_model, param_graph, engine_provider
+        )
+        threading.Thread(
+            target=contextvars.copy_context().run,
+            args=(asyncio.run, task),
+            daemon=True
+        ).start()
 
-            asset = Asset(path=str(path_obj.resolve()), uid=element_id, extension=path_obj.suffix.lower())
-            
-            grating_artifact = Grating(
-                id=element_id,
-                name=grating_name,
-                context={},
-                file=asset,
-                base_model_id=base_model_id,
-                elements=elements_config
-            )
+        return jsonify({"success": True, "job_id": job_id, "message": "Grating import job started"}), 202
 
-            param_graph.add_element(grating_artifact)
-            param_graph.link(base_model, grating_artifact, relation='binds_to')
-            param_graph.save()
-        
-        return jsonify({
-            "message": "Grating registered successfully",
-            "grating": grating_artifact.to_dict(),
-            "success": True
-        })
-        
     except Exception as e:
-        print(f"Failed to register grating: {e}")
+        print(f"Failed to start grating import: {e}")
         traceback.print_exc()
-        return jsonify({"error": str(e)}), 500
+        return jsonify({"error": str(e), "traceback": job_traceback(e)}), 500
 
 
 @app.route("/model/<model_id>/layers", methods=["GET"])

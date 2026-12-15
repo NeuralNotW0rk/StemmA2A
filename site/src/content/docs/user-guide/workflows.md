@@ -72,7 +72,9 @@ To use the grating, either generate from the grating node, or generate from the 
 grating under **Gratings (Optional)**. Use **Strength** to dial the effect up, down, or into reverse.
 
 To bring in a grating made elsewhere, right-click the model and choose **Import Grating**, then pick
-the `.safetensors` file.
+the `.safetensors` file. This runs as a job, which loads the model and checks that every part of the
+grating fits it. If anything doesn't, the import fails and the job's error lists the layers that don't
+match. Generate makes the same check, so a grating can't be used on a model it doesn't fit.
 
 ![Configure Model Bending panel](../../../assets/screenshots/bend-panel.png)
 

@@ -52,7 +52,11 @@ interface API {
     filename: string
   ) => Promise<{ buffer: Buffer; mimeType: string } | null>
   getTextFile: (text_id: string) => Promise<string>
-  registerGrating: (data: { name: string; checkpoint_path: string; base_model_id: string }) => Promise<any>
+  registerGrating: (data: {
+    name: string
+    checkpoint_path: string
+    base_model_id: string
+  }) => Promise<{ success: boolean; job_id: string; message: string }>
   getModelLayers: (modelId: string) => Promise<any>
   createGrating: (data: any) => Promise<any>
   startEvolution: (data: unknown) => Promise<unknown>
