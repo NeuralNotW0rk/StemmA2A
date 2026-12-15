@@ -70,8 +70,8 @@ These are the colors of the default palette in the dark theme. You can change th
 | Grating | Circle, grating icon | Plum `#96407f` |
 | Audio / Image | Small circle, audio or image icon. A favorite has a cyan ring. | Sky blue `#4c9ad2` |
 | Latent | Small circle. The label is the prompt, with `x<strength>` on a second line. | Raspberry `#a8325f` |
-| Individual | Box with a dashed coral border and DNA icon, labeled `name [fit: X]`. It contains the individual's exemplars. | Coral `#ff6b6b` |
-| Duplicate individual | Box with a dotted, lighter-coral border and a `[Duplicate]` tag | Pale coral `#ffa8a0` |
+| Individual | Box with a dashed rose border and DNA icon, labeled `name [fit: X]`. It contains the individual's exemplars. | Rose `#f76d9c` |
+| Duplicate individual | Box with a dotted, lighter-rose border and a `[Duplicate]` tag | Pale rose `#fbb1cb` |
 | Group | Dark translucent box with a border in the color of its member type | Varies by member type |
 | Source (folder) | Large circle, folder icon | Indigo `#3f49b5` |
 | Directory | Box with an indigo border | Indigo |
@@ -82,11 +82,11 @@ These are the colors of the default palette in the dark theme. You can change th
 ### Edges
 
 Edges are arrows, colored by the type of their source node: violet from models, plum from
-gratings, sky blue from audio and images, raspberry from latents, coral from individuals.
+gratings, sky blue from audio and images, raspberry from latents, rose from individuals.
 Some relations have their own style:
 
 - **Dashed:** a grating's `binds_to` link to its model, and group membership.
-- **Dotted coral:** `shares_phenotype` (duplicates) and `expressed_to` (an individual to its expressed grating).
+- **Dotted rose:** `shares_phenotype` (duplicates) and `expressed_to` (an individual to its expressed grating).
 - **Yellow, faint:** spring (similarity) edges, when they are shown. Thicker means more similar.
 
 When an edge points into every member of a group, it is drawn as a single edge into the group box.

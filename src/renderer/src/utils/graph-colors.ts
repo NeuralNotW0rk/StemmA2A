@@ -98,8 +98,8 @@ interface GraphPalette {
 
 const PALETTES = {
   // From the leaves of a Twilight Forest rainbow oak, brightened where needed to read as small nodes.
-  // Sources and media are far enough apart in lightness to tell the blues apart. Coral is the tree's
-  // raspberry pushed warm and bright, so individuals stand out while staying in the scheme.
+  // Sources and media are far enough apart in lightness to tell the blues apart. Rose is the tree's
+  // raspberry made much lighter, so individuals stand out while staying in the scheme.
   default: {
     label: 'Rainbow Oak',
     nodes: {
@@ -109,25 +109,12 @@ const PALETTES = {
       audio: '#4c9ad2',
       image: '#4c9ad2',
       text: '#4c9ad2',
-      individual: '#ff6b6b',
+      individual: '#f76d9c',
       source: '#3f49b5'
     },
     highlights: {
-      dark: { duplicate: '#ffa8a0' },
-      light: { duplicate: '#c93c4a' }
-    }
-  },
-  classic: {
-    label: 'Classic',
-    nodes: {
-      model: '#5b3285',
-      grating: '#7e1b6a',
-      latent: '#8f004a',
-      audio: '#227788',
-      image: '#227788',
-      text: '#227788',
-      individual: '#ff7a00',
-      source: '#004294'
+      dark: { duplicate: '#fbb1cb' },
+      light: { duplicate: '#d03a76' }
     }
   },
   // Okabe and Ito's palette, chosen to stay distinct under the common forms of color blindness

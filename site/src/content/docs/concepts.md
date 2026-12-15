@@ -97,7 +97,7 @@ describing the change from one artifact to the other.
 **Individual**
 One candidate in an evolutionary run. It holds a **genome**: one low-rank (LoRA) perturbation per
 eligible layer of the base model, each of which can be switched on or off. It appears on the graph as
-a coral dashed box labeled `name [fit: X]`.
+a rose dashed box labeled `name [fit: X]`.
 
 **Generation 0 / precursor**
 You start evolution by wrapping an artifact you like, the **precursor**, as an individual. The
