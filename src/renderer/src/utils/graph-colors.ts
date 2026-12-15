@@ -92,11 +92,33 @@ const HIGHLIGHTS: Record<Theme, Record<HighlightColorRole, string>> = {
 interface GraphPalette {
   label: string
   nodes: Record<NodeColorRole, string>
+  // Highlights that have to match the palette's own colors, replacing the theme's
+  highlights?: Record<Theme, Partial<Record<HighlightColorRole, string>>>
 }
 
-export const GRAPH_PALETTES = {
+const PALETTES = {
+  // From the leaves of a Twilight Forest rainbow oak, brightened where needed to read as small nodes.
+  // Sources and media are far enough apart in lightness to tell the blues apart. Coral is the tree's
+  // raspberry pushed warm and bright, so individuals stand out while staying in the scheme.
   default: {
-    label: 'Default',
+    label: 'Rainbow Oak',
+    nodes: {
+      model: '#885db6',
+      grating: '#96407f',
+      latent: '#a8325f',
+      audio: '#4c9ad2',
+      image: '#4c9ad2',
+      text: '#4c9ad2',
+      individual: '#ff6b6b',
+      source: '#3f49b5'
+    },
+    highlights: {
+      dark: { duplicate: '#ffa8a0' },
+      light: { duplicate: '#c93c4a' }
+    }
+  },
+  classic: {
+    label: 'Classic',
     nodes: {
       model: '#5b3285',
       grating: '#7e1b6a',
@@ -150,7 +172,9 @@ export const GRAPH_PALETTES = {
   }
 } satisfies Record<string, GraphPalette>
 
-export type GraphPaletteId = keyof typeof GRAPH_PALETTES
+export type GraphPaletteId = keyof typeof PALETTES
+
+export const GRAPH_PALETTES: Record<GraphPaletteId, GraphPalette> = PALETTES
 
 export const GRAPH_PALETTE_IDS = Object.keys(GRAPH_PALETTES) as GraphPaletteId[]
 
@@ -160,10 +184,11 @@ export function resolveGraphColors(
   palette: GraphPaletteId,
   custom: Partial<GraphColors> = {}
 ): GraphColors {
-  return { ...GRAPH_PALETTES[palette].nodes, ...HIGHLIGHTS[theme], ...custom }
+  const { nodes, highlights } = GRAPH_PALETTES[palette]
+  return { ...nodes, ...HIGHLIGHTS[theme], ...highlights?.[theme], ...custom }
 }
 
-/** Near-black or white, whichever has more contrast with a #rrggbb fill. */
+/** White, or near-black on #rrggbb fills too light for white to show up. */
 export function contrastingInk(fill: string): string {
   const channels = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(fill)
   if (!channels) {

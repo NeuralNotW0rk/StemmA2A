@@ -66,27 +66,27 @@ These are the colors of the default palette in the dark theme. You can change th
 
 | Node | Looks like | Color |
 |---|---|---|
-| Model | Large circle, model icon | Purple `#5b3285` |
-| Grating | Circle, grating icon | Magenta `#7e1b6a` |
-| Audio / Image | Small circle, audio or image icon. A favorite has a cyan ring. | Teal `#227788` |
-| Latent | Small circle. The label is the prompt, with `x<strength>` on a second line. | Crimson `#8f004a` |
-| Individual | Box with a dashed orange border and DNA icon, labeled `name [fit: X]`. It contains the individual's exemplars. | Orange `#ff7a00` |
-| Duplicate individual | Box with a dotted, lighter-orange border and a `[Duplicate]` tag | Orange `#ffa726` |
+| Model | Large circle, model icon | Violet `#885db6` |
+| Grating | Circle, grating icon | Plum `#96407f` |
+| Audio / Image | Small circle, audio or image icon. A favorite has a cyan ring. | Sky blue `#4c9ad2` |
+| Latent | Small circle. The label is the prompt, with `x<strength>` on a second line. | Raspberry `#a8325f` |
+| Individual | Box with a dashed coral border and DNA icon, labeled `name [fit: X]`. It contains the individual's exemplars. | Coral `#ff6b6b` |
+| Duplicate individual | Box with a dotted, lighter-coral border and a `[Duplicate]` tag | Pale coral `#ffa8a0` |
 | Group | Dark translucent box with a border in the color of its member type | Varies by member type |
-| Source (folder) | Large circle, folder icon | Blue `#004294` |
-| Directory | Box with a blue border | Blue |
+| Source (folder) | Large circle, folder icon | Indigo `#3f49b5` |
+| Directory | Box with an indigo border | Indigo |
 | Room | Rounded box with a double grey border, labeled `Name · N inside` | Grey |
 
 <!-- screenshot needed: node-types.png (Examples of each node type) -->
 
 ### Edges
 
-Edges are arrows, colored by the type of their source node: purple from models, magenta from
-gratings, teal from audio and images, crimson from latents, orange from individuals.
+Edges are arrows, colored by the type of their source node: violet from models, plum from
+gratings, sky blue from audio and images, raspberry from latents, coral from individuals.
 Some relations have their own style:
 
 - **Dashed:** a grating's `binds_to` link to its model, and group membership.
-- **Dotted orange:** `shares_phenotype` (duplicates) and `expressed_to` (an individual to its expressed grating).
+- **Dotted coral:** `shares_phenotype` (duplicates) and `expressed_to` (an individual to its expressed grating).
 - **Yellow, faint:** spring (similarity) edges, when they are shown. Thicker means more similar.
 
 When an edge points into every member of a group, it is drawn as a single edge into the group box.
@@ -180,7 +180,8 @@ all of them:
 are saved on this machine for every project.
 
 - **Theme**: **Dark**, **Light**, or **System** to follow your operating system.
-- **Graph Palette**: a set of node and edge colors. **Color-Blind Safe** uses Okabe and Ito's palette.
+- **Graph Palette**: a set of node and edge colors. **Rainbow Oak** is the default, and
+  **Color-Blind Safe** uses Okabe and Ito's palette.
 - **Nodes and Edges**, **Highlights**: click a color to change it. Your changes are kept separately for
   each palette. **Reset** puts one color back, and **Reset All Colors** puts back the whole palette.
 
