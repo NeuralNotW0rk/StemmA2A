@@ -180,8 +180,7 @@ all of them:
 are saved on this machine for every project.
 
 - **Theme**: **Dark**, **Light**, or **System** to follow your operating system.
-- **Graph Palette**: a set of node and edge colors. **Rainbow Oak** is the default, and
-  **Color-Blind Safe** uses Okabe and Ito's palette.
+- **Graph Palette**: a set of node and edge colors. **Color-Blind Safe** uses Okabe and Ito's palette.
 - **Nodes and Edges**, **Highlights**: click a color to change it. Your changes are kept separately for
   each palette. **Reset** puts one color back, and **Reset All Colors** puts back the whole palette.
 

@@ -101,7 +101,7 @@ const PALETTES = {
   // Sources and media are far enough apart in lightness to tell the blues apart. Rose is the tree's
   // raspberry made much lighter, so individuals stand out while staying in the scheme.
   default: {
-    label: 'Rainbow Oak',
+    label: 'Default',
     nodes: {
       model: '#885db6',
       grating: '#96407f',
