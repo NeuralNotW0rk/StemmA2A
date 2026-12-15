@@ -7,6 +7,8 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 import app as app_module
+from diffracture.topology.bending import AblateElement, InvertElement
+from diffracture.topology.base_element import Element
 from diffracture.topology.grating import Grating as DiffractureGrating
 from diffracture.topology.lora import LoRAElement
 from engine.engine_provider import EngineProvider
@@ -44,7 +46,7 @@ class TestGratingCompatibility(unittest.TestCase):
             if layer["address"] == "conv1.conv"
         )
 
-    def save_grating(self, *elements: LoRAElement) -> str:
+    def save_grating(self, *elements: Element) -> str:
         grating = DiffractureGrating()
         for element in elements:
             grating.add_element(element)
@@ -90,6 +92,15 @@ class TestGratingCompatibility(unittest.TestCase):
         self.assertIn("convs.0.conv", status["error"])
         self.assertNotIn("- conv1.conv", status["error"])
         self.assertEqual(self.grating_nodes(), [])
+
+    def test_imported_gratings_without_weights_get_distinct_ids(self) -> None:
+        ids = []
+        for element in (AblateElement("conv1.conv"), InvertElement("conv1.conv"), AblateElement("conv1.conv", indices=[3])):
+            status = self.import_grating(self.save_grating(element))
+            self.assertEqual(status["status"], "completed", status.get("error"))
+            ids.append(status["result"]["id"])
+        self.assertEqual(len(set(ids)), 3)
+        self.assertCountEqual(self.grating_nodes(), ids)
 
     def test_import_rejects_an_unknown_model(self) -> None:
         resp = self.client.post("/register_grating", json={

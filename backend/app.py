@@ -63,7 +63,7 @@ from engine.encoders.clip_encoder import CLIPEncoder
 from utils.audio import load_audio, save_audio_to_buffer, save_audio
 from utils.provenance import embed_provenance, read_provenance, restore_context, ORIGIN_KEY
 from utils.form import create_dynamic_model
-from utils.uid import XXH3_64, path_from_uid
+from utils.uid import XXH3_64, grating_uid, path_from_uid
 from utils.errors import EngineUnreachableError, job_traceback
 from utils.migrations import run_global_migrations, run_project_migrations
 from utils.log_capture import start_log_capture
@@ -997,7 +997,7 @@ async def _import_grating_task(
         job["status"] = "running"
         job["progress"] = {"value": 10, "total": 100, "description": "Reading grating file..."}
         loaded_grating = DiffractureGrating.load(str(path))
-        element_id = uid_generator.from_module(loaded_grating)
+        element_id = grating_uid(loaded_grating, uid_generator)
         grating_artifact = Grating(
             id=element_id,
             name=name,
