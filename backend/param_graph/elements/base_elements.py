@@ -38,17 +38,6 @@ class GraphElement:
     def to_dict(self):
         return asdict(self)
 
-    def to_wire_dict(self) -> dict:
-        """
-        to_dict for sending across the host/engine boundary. project_relative is left out: it only
-        means something inside a project's graph.json, and an engine or host on older code would
-        fail to rebuild an Asset that carries it.
-        """
-        data = self.to_dict()
-        for field_name, _ in self._iter_assets():
-            data[field_name].pop("project_relative", None)
-        return data
-
     def _iter_assets(self) -> Iterator[Tuple[str, Asset]]:
         """
         Automatically discovers fields of type Asset and yields their

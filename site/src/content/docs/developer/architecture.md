@@ -124,8 +124,7 @@ off, set `ENABLE_MIGRATIONS=false`. Migrations that rewrite content first save a
   (even inside the project folder). `ParameterGraph` makes paths absolute on load and relative on
   save, so code working with a loaded graph only sees absolute paths. A flagged path outside the
   project fails the save. Any rewrite of an asset's path goes through `Asset.moved_to`, which clears
-  the flag unless told otherwise. `to_wire_dict` leaves the flag out of what crosses the
-  host/engine boundary. Forking copies only flagged files; others are referenced where they are.
+  the flag unless told otherwise. Forking copies only flagged files; others are referenced where they are.
   Code that reads `graph.json` directly (migrations and scripts) resolves paths with `PathLocalizer`
   from
   [utils/project_paths.py](https://github.com/NeuralNotW0rk/StemmA2A/blob/main/backend/utils/project_paths.py).

@@ -169,14 +169,13 @@ class TestProjectPaths(unittest.TestCase):
         with self.assertRaises(ValueError):
             graph.save()
 
-    def test_moved_to_resets_flag_and_wire_dict_drops_it(self) -> None:
+    def test_moved_to_and_de_anchor_reset_flag(self) -> None:
         owned = Asset(path=str(self.root / "generate" / "a.wav"), uid="a", project_relative=True)
         self.assertFalse(owned.moved_to("/engine/a.wav").project_relative)
         self.assertTrue(owned.moved_to(str(self.root / "cache" / "a"), project_relative=True).project_relative)
 
         audio = Audio(id="a", name="a", context={}, file=owned)
         self.assertTrue(audio.to_dict()["file"]["project_relative"])
-        self.assertNotIn("project_relative", audio.to_wire_dict()["file"])
         self.assertFalse(audio.de_anchor().file.project_relative)
 
     def test_legacy_project_in_place_is_unchanged(self) -> None:

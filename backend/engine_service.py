@@ -298,7 +298,7 @@ async def get_job_status(job_id):
         # De-anchor completed results (every artifact of a multi-artifact result) before sending them over the wire
         if status.get("status") == "completed" and status.get("result"):
             status["result"] = map_result_elements(
-                status["result"], lambda data: resolve_element(data).de_anchor().to_wire_dict()
+                status["result"], lambda data: resolve_element(data).de_anchor().to_dict()
             )
 
         return jsonify(status)

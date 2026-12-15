@@ -305,7 +305,7 @@ class RemoteEngine(Engine):
         def _serialize_and_collect(val, collected_assets):
             if isinstance(val, GraphElement):
                 collected_assets.update(val.get_local_assets())
-                return val.de_anchor().to_wire_dict()
+                return val.de_anchor().to_dict()
             elif isinstance(val, list):
                 return [_serialize_and_collect(v, collected_assets) for v in val]
             elif isinstance(val, dict):

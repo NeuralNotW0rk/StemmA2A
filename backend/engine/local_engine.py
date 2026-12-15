@@ -142,7 +142,7 @@ class LocalEngine(Engine):
         for field_name, asset in model._iter_assets():
             if asset:
                 updates[field_name] = asset.moved_to("REMOTE")
-        return replace(model, **updates).to_wire_dict()
+        return replace(model, **updates).to_dict()
 
     async def get_shared_models(self) -> list[dict]:
         return [self._client_view(model) for model in self.shared_models]
