@@ -52,6 +52,12 @@ class TestSelection(unittest.TestCase):
         selected, _ = select(self.G, ["I"], with_ancestors=True)
         self.assertEqual(selected, {"I", "e1", "a1", "M"})
 
+    def test_ancestors_skip_similarity_and_phenotype_links(self):
+        self.G.add_edge("o1", "a1", type="spring", spring_type="near")
+        self.G.add_edge("o2", "I", relation="shares_phenotype")
+        selected, _ = select(self.G, ["I"], with_ancestors=True)
+        self.assertEqual(selected, {"I", "e1", "a1", "M"})
+
     def test_refs_resolve_by_id_name_or_alias(self):
         self.assertEqual(resolve_ref(self.G, "o1"), "o1")
         self.assertEqual(resolve_ref(self.G, "lonely"), "o1")

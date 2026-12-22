@@ -130,8 +130,13 @@ def select(G: nx.DiGraph, refs: list[str], with_ancestors: bool) -> tuple[set[st
     flattened_rooms = {r for r in roots if is_room(G, r)}
     selected = with_contents(G, roots)
     if with_ancestors:
+        # Only lineage counts as upstream: spring edges link similar clips for layout, and
+        # phenotype sharing links individuals, so neither makes one element another's source
+        lineage = nx.subgraph_view(
+            G, filter_edge=lambda u, v: ParameterGraph.is_implied_exemplar_input(G.edges[u, v])
+        )
         for node in list(selected):
-            selected |= nx.ancestors(G, node)
+            selected |= nx.ancestors(lineage, node)
     return selected - flattened_rooms, flattened_rooms
 
 
