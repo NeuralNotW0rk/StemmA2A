@@ -672,7 +672,7 @@ Moves each cut back from the detected onset to the quiet point just before it, s
 
 
 Bend isn't on the Operations list. It has its own panel, opened from a model's radial menu
-(**Bend**). See [Workflows → Bend a model](workflows.md#bend-a-model).
+(**Bend**). See [Workflows → Bend a model](workflows.mdx#bend-a-model).
 
 | Field | Default | Notes |
 |---|---|---|

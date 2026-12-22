@@ -89,7 +89,7 @@ Its source is in [`site/`](site/), and the pages can also be read here:
 |---|---|
 | [Getting started](site/src/content/docs/getting-started.md) | Everyone |
 | [Core concepts](site/src/content/docs/concepts.md) | Everyone |
-| [The interface](site/src/content/docs/user-guide/interface.md) · [Workflows](site/src/content/docs/user-guide/workflows.md) · [Operations reference](site/src/content/docs/user-guide/operations-reference.md) | Users |
+| [The interface](site/src/content/docs/user-guide/interface.md) · [Workflows](site/src/content/docs/user-guide/workflows.mdx) · [Operations reference](site/src/content/docs/user-guide/operations-reference.md) | Users |
 | [Architecture](site/src/content/docs/developer/architecture.md) · [Extending](site/src/content/docs/developer/extending.md) · [Remote GPU engine](site/src/content/docs/developer/remote-engine.md) | Developers |
 | [Documentation style](docs/STYLE.md) | Contributors |
 

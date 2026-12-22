@@ -2,6 +2,8 @@
 title: Workflows
 ---
 
+import { SceneGraph } from '@stemma2a/snippets'
+
 - [Import a model](#import-a-model)
 - [Generate](#generate)
 - [Bend a model](#bend-a-model)
@@ -41,6 +43,11 @@ stable ID. When the job finishes, the model appears as a purple circle.
 2. Fill in the form. See [generate](operations-reference.md#generate) for what each field does.
 3. Click **Run**. A job appears in the Jobs panel. When it finishes, the new audio, image or text node
    appears connected to the model.
+
+Here, five clips were generated from Stable Audio Open 1.0, each from a different prompt. Click a
+clip to hear it.
+
+<SceneGraph client:only="svelte" src="/StemmA2A/scenes/simple-generate/scene.json" />
 
 **Batch generation:** switch any field that supports it into sequence mode with **+/−**, for example
 seeds `1..8` or CFG `3, 5, 7`. One Run then starts a job for every combination, and the results go
@@ -152,7 +159,7 @@ artifact's inputs, if those are in the project.
     current one. The app switches to the new project straight away. The **← Origin**
     button returns you to the original project.
 
-<!-- screenshot needed: room-inside.png (Inside a room, with doorway nodes and breadcrumb) -->
+{/* screenshot needed: room-inside.png (Inside a room, with doorway nodes and breadcrumb) */}
 
 ---
 

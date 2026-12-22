@@ -1,0 +1,578 @@
+{
+ "version": 1,
+ "name": "Simple generation",
+ "description": "Text-to-audio from Stable Audio Open 1.0 with five different prompts",
+ "graph": {
+  "elements": {
+   "nodes": [
+    {
+     "data": {
+      "id": "7d82a2e5be93e774.xxh3_64",
+      "type": "model",
+      "created": 1796080438,
+      "name": "Stable Audio Open 1.0",
+      "context": {},
+      "adapter": "stable_audio_tools",
+      "output_type": "audio",
+      "layers": null,
+      "checkpoint": {
+       "path": "REMOTE",
+       "uid": "7d82a2e5be93e774.xxh3_64",
+       "extension": "",
+       "size": 4853889016,
+       "project_relative": false
+      },
+      "config": {
+       "audio_channels": 2,
+       "model": {
+        "conditioning": {
+         "cond_dim": 768,
+         "configs": [
+          {
+           "config": {
+            "max_length": 128,
+            "t5_model_name": "t5-base"
+           },
+           "id": "prompt",
+           "type": "t5"
+          },
+          {
+           "config": {
+            "max_val": 512,
+            "min_val": 0
+           },
+           "id": "seconds_start",
+           "type": "number"
+          },
+          {
+           "config": {
+            "max_val": 512,
+            "min_val": 0
+           },
+           "id": "seconds_total",
+           "type": "number"
+          }
+         ]
+        },
+        "diffusion": {
+         "config": {
+          "cond_token_dim": 768,
+          "depth": 24,
+          "embed_dim": 1536,
+          "global_cond_dim": 1536,
+          "io_channels": 64,
+          "num_heads": 24,
+          "project_cond_tokens": false,
+          "transformer_type": "continuous_transformer"
+         },
+         "cross_attention_cond_ids": [
+          "prompt",
+          "seconds_start",
+          "seconds_total"
+         ],
+         "global_cond_ids": [
+          "seconds_start",
+          "seconds_total"
+         ],
+         "type": "dit"
+        },
+        "io_channels": 64,
+        "pretransform": {
+         "config": {
+          "bottleneck": {
+           "type": "vae"
+          },
+          "decoder": {
+           "config": {
+            "c_mults": [
+             1,
+             2,
+             4,
+             8,
+             16
+            ],
+            "channels": 128,
+            "final_tanh": false,
+            "latent_dim": 64,
+            "out_channels": 2,
+            "strides": [
+             2,
+             4,
+             4,
+             8,
+             8
+            ],
+            "use_snake": true
+           },
+           "type": "oobleck"
+          },
+          "downsampling_ratio": 2048,
+          "encoder": {
+           "config": {
+            "c_mults": [
+             1,
+             2,
+             4,
+             8,
+             16
+            ],
+            "channels": 128,
+            "in_channels": 2,
+            "latent_dim": 128,
+            "strides": [
+             2,
+             4,
+             4,
+             8,
+             8
+            ],
+            "use_snake": true
+           },
+           "requires_grad": false,
+           "type": "oobleck"
+          },
+          "io_channels": 2,
+          "latent_dim": 64
+         },
+         "iterate_batch": true,
+         "type": "autoencoder"
+        }
+       },
+       "model_type": "diffusion_cond",
+       "sample_rate": 44100,
+       "sample_size": 2097152,
+       "training": {
+        "demo": {
+         "demo_cfg_scales": [
+          3,
+          6,
+          9
+         ],
+         "demo_cond": [
+          {
+           "prompt": "Amen break 174 BPM",
+           "seconds_start": 0,
+           "seconds_total": 12
+          },
+          {
+           "prompt": "A beautiful orchestral symphony, classical music",
+           "seconds_start": 0,
+           "seconds_total": 160
+          },
+          {
+           "prompt": "Chill hip-hop beat, chillhop",
+           "seconds_start": 0,
+           "seconds_total": 190
+          },
+          {
+           "prompt": "A pop song about love and loss",
+           "seconds_start": 0,
+           "seconds_total": 180
+          }
+         ],
+         "demo_every": 2000,
+         "demo_steps": 250,
+         "num_demos": 4
+        },
+        "log_loss_info": false,
+        "optimizer_configs": {
+         "diffusion": {
+          "optimizer": {
+           "config": {
+            "betas": [
+             0.9,
+             0.999
+            ],
+            "lr": 5e-05,
+            "weight_decay": 0.001
+           },
+           "type": "AdamW"
+          },
+          "scheduler": {
+           "config": {
+            "inv_gamma": 1000000,
+            "power": 0.5,
+            "warmup": 0.99
+           },
+           "type": "InverseLR"
+          }
+         }
+        },
+        "use_ema": true
+       }
+      },
+      "model_type": "stable_audio_tools",
+      "encoder": null,
+      "position": {
+       "x": -133.68473460736976,
+       "y": -105.23523157268012
+      },
+      "value": "7d82a2e5be93e774.xxh3_64"
+     }
+    },
+    {
+     "data": {
+      "id": "80ec67bac3dbfb37.xxh3_64",
+      "type": "audio",
+      "created": 1796083666,
+      "name": "augmented-fennec",
+      "context": {
+       "prompt": "Amen break 174 BPM",
+       "negative_prompt": "low fidelity, distortion",
+       "steps": 50,
+       "cfg_scale": 7.0,
+       "seconds_start": 0.0,
+       "seconds_total": 12.0,
+       "sampler_category": "k_diffusion",
+       "k_sampler_type": "dpmpp-2m",
+       "rf_sampler_type": "euler",
+       "sigma_min": 0.3,
+       "sigma_max": 500.0,
+       "seed": 1316663425,
+       "cfg_interval_min": 0.0,
+       "cfg_interval_max": 1.0,
+       "cfg_rescale": 0.0,
+       "cfg_norm_threshold": 0.0,
+       "apg_scale": 1.0,
+       "duration_padding_sec": 6.0,
+       "noise_level": 5.0,
+       "model_id": "7d82a2e5be93e774.xxh3_64",
+       "operation": "generate",
+       "engine_seconds": 12.71
+      },
+      "file": {
+       "path": "augmented-fennec.wav",
+       "uid": "80ec67bac3dbfb37.xxh3_64",
+       "extension": ".wav",
+       "size": null,
+       "project_relative": true
+      },
+      "sample_rate": 44100,
+      "duration": 12.0,
+      "embeddings": {},
+      "parent": null,
+      "alias": null,
+      "full_alias": "seed: 1316663425",
+      "position": {
+       "x": -174.49449956223103,
+       "y": -96.38218636107592
+      },
+      "value": "80ec67bac3dbfb37.xxh3_64"
+     }
+    },
+    {
+     "data": {
+      "id": "13ca57393cebb111.xxh3_64",
+      "type": "audio",
+      "created": 1796083956,
+      "name": "humongous-weasel",
+      "context": {
+       "prompt": "Bird song",
+       "negative_prompt": "low fidelity, distortion",
+       "steps": 50,
+       "cfg_scale": 7.0,
+       "seconds_start": 0.0,
+       "seconds_total": 12.0,
+       "sampler_category": "k_diffusion",
+       "k_sampler_type": "dpmpp-2m",
+       "rf_sampler_type": "euler",
+       "sigma_min": 0.3,
+       "sigma_max": 500.0,
+       "seed": 1316663425,
+       "cfg_interval_min": 0.0,
+       "cfg_interval_max": 1.0,
+       "cfg_rescale": 0.0,
+       "cfg_norm_threshold": 0.0,
+       "apg_scale": 1.0,
+       "duration_padding_sec": 6.0,
+       "noise_level": 5.0,
+       "model_id": "7d82a2e5be93e774.xxh3_64",
+       "operation": "generate",
+       "engine_seconds": 12.71
+      },
+      "file": {
+       "path": "humongous-weasel.wav",
+       "uid": "13ca57393cebb111.xxh3_64",
+       "extension": ".wav",
+       "size": null,
+       "project_relative": true
+      },
+      "sample_rate": 44100,
+      "duration": 12.0,
+      "embeddings": {},
+      "parent": null,
+      "alias": null,
+      "full_alias": "seed: 1316663425",
+      "position": {
+       "x": 307.70664215571946,
+       "y": -273.43315332336033
+      },
+      "value": "13ca57393cebb111.xxh3_64"
+     }
+    },
+    {
+     "data": {
+      "id": "be39810e31edb103.xxh3_64",
+      "type": "audio",
+      "created": 1796084908,
+      "name": "classy-fennec",
+      "context": {
+       "prompt": "Creekside recording",
+       "negative_prompt": "low fidelity",
+       "steps": 50,
+       "cfg_scale": 7.0,
+       "seconds_start": 0.0,
+       "seconds_total": 12.0,
+       "sampler_category": "k_diffusion",
+       "k_sampler_type": "dpmpp-2m",
+       "rf_sampler_type": "euler",
+       "sigma_min": 0.3,
+       "sigma_max": 500.0,
+       "seed": 2559899331,
+       "cfg_interval_min": 0.0,
+       "cfg_interval_max": 1.0,
+       "cfg_rescale": 0.0,
+       "cfg_norm_threshold": 0.0,
+       "apg_scale": 1.0,
+       "duration_padding_sec": 6.0,
+       "noise_level": 5.0,
+       "model_id": "7d82a2e5be93e774.xxh3_64",
+       "operation": "generate",
+       "engine_seconds": 12.29
+      },
+      "file": {
+       "path": "classy-fennec.wav",
+       "uid": "be39810e31edb103.xxh3_64",
+       "extension": ".wav",
+       "size": null,
+       "project_relative": true
+      },
+      "sample_rate": 44100,
+      "duration": 12.0,
+      "embeddings": {},
+      "position": {
+       "x": 54.39386056558668,
+       "y": -310.0794727739242
+      },
+      "value": "be39810e31edb103.xxh3_64"
+     }
+    },
+    {
+     "data": {
+      "id": "2efe2156ccd3502c.xxh3_64",
+      "type": "audio",
+      "created": 1797973168,
+      "name": "resilient-manul",
+      "context": {
+       "prompt": "Reese bass 174 BPM",
+       "negative_prompt": "low fidelity",
+       "steps": 50,
+       "cfg_scale": 7.0,
+       "seconds_start": 0.0,
+       "seconds_total": 12.0,
+       "sampler_category": "k_diffusion",
+       "k_sampler_type": "dpmpp-2m",
+       "rf_sampler_type": "euler",
+       "sigma_min": 0.3,
+       "sigma_max": 500.0,
+       "seed": 4168305503,
+       "cfg_interval_min": 0.0,
+       "cfg_interval_max": 1.0,
+       "cfg_rescale": 0.0,
+       "cfg_norm_threshold": 0.0,
+       "apg_scale": 1.0,
+       "duration_padding_sec": 6.0,
+       "noise_level": 5.0,
+       "model_id": "7d82a2e5be93e774.xxh3_64",
+       "operation": "generate",
+       "engine_seconds": 12.13
+      },
+      "file": {
+       "path": "resilient-manul.wav",
+       "uid": "2efe2156ccd3502c.xxh3_64",
+       "extension": ".wav",
+       "size": null,
+       "project_relative": true
+      },
+      "sample_rate": 44100,
+      "duration": 12.0,
+      "embeddings": {},
+      "parent": null,
+      "alias": null,
+      "full_alias": "seed: 4168305503",
+      "position": {
+       "x": 342.4042390142075,
+       "y": -31.130959915017527
+      },
+      "value": "2efe2156ccd3502c.xxh3_64"
+     }
+    },
+    {
+     "data": {
+      "id": "11b9a29aa05c67a4.xxh3_64",
+      "type": "audio",
+      "created": 1797973862,
+      "name": "thick-tarsier",
+      "context": {
+       "prompt": "Atmospheric synth pad",
+       "negative_prompt": "low fidelity",
+       "steps": 50,
+       "cfg_scale": 7.0,
+       "seconds_start": 0.0,
+       "seconds_total": 12.0,
+       "sampler_category": "k_diffusion",
+       "k_sampler_type": "dpmpp-2m",
+       "rf_sampler_type": "euler",
+       "sigma_min": 0.3,
+       "sigma_max": 500.0,
+       "seed": 743005560,
+       "cfg_interval_min": 0.0,
+       "cfg_interval_max": 1.0,
+       "cfg_rescale": 0.0,
+       "cfg_norm_threshold": 0.0,
+       "apg_scale": 1.0,
+       "duration_padding_sec": 6.0,
+       "noise_level": 5.0,
+       "model_id": "7d82a2e5be93e774.xxh3_64",
+       "operation": "generate",
+       "engine_seconds": 12.04
+      },
+      "file": {
+       "path": "thick-tarsier.wav",
+       "uid": "11b9a29aa05c67a4.xxh3_64",
+       "extension": ".wav",
+       "size": null,
+       "project_relative": true
+      },
+      "sample_rate": 44100,
+      "duration": 12.0,
+      "embeddings": {},
+      "parent": null,
+      "alias": null,
+      "full_alias": "seed: 743005560",
+      "position": {
+       "x": -101.03283491264924,
+       "y": -220.55690989156062
+      },
+      "value": "11b9a29aa05c67a4.xxh3_64"
+     }
+    }
+   ],
+   "edges": [
+    {
+     "data": {
+      "type": "model",
+      "id": "7d82a2e5be93e774.xxh3_64->80ec67bac3dbfb37.xxh3_64",
+      "relation": "source",
+      "source": "7d82a2e5be93e774.xxh3_64",
+      "target": "80ec67bac3dbfb37.xxh3_64"
+     }
+    },
+    {
+     "data": {
+      "type": "model",
+      "id": "7d82a2e5be93e774.xxh3_64->13ca57393cebb111.xxh3_64",
+      "relation": "source",
+      "source": "7d82a2e5be93e774.xxh3_64",
+      "target": "13ca57393cebb111.xxh3_64"
+     }
+    },
+    {
+     "data": {
+      "type": "model",
+      "id": "7d82a2e5be93e774.xxh3_64->be39810e31edb103.xxh3_64",
+      "relation": "source",
+      "source": "7d82a2e5be93e774.xxh3_64",
+      "target": "be39810e31edb103.xxh3_64"
+     }
+    },
+    {
+     "data": {
+      "type": "model",
+      "id": "7d82a2e5be93e774.xxh3_64->2efe2156ccd3502c.xxh3_64",
+      "relation": "source",
+      "source": "7d82a2e5be93e774.xxh3_64",
+      "target": "2efe2156ccd3502c.xxh3_64"
+     }
+    },
+    {
+     "data": {
+      "type": "model",
+      "id": "7d82a2e5be93e774.xxh3_64->11b9a29aa05c67a4.xxh3_64",
+      "relation": "source",
+      "source": "7d82a2e5be93e774.xxh3_64",
+      "target": "11b9a29aa05c67a4.xxh3_64"
+     }
+    },
+    {
+     "data": {
+      "id": "edge-80ec67bac3dbfb37.xxh3_64-dist-be39810e31edb103.xxh3_64",
+      "type": "spring",
+      "spring_type": "distant",
+      "weight": 0.03749114975848755,
+      "group": "audio",
+      "source_label": "brighter",
+      "source": "80ec67bac3dbfb37.xxh3_64",
+      "target": "be39810e31edb103.xxh3_64"
+     }
+    },
+    {
+     "data": {
+      "id": "edge-13ca57393cebb111.xxh3_64-dist-2efe2156ccd3502c.xxh3_64",
+      "type": "spring",
+      "spring_type": "distant",
+      "weight": -0.03370986143665733,
+      "group": "audio",
+      "source_label": "more bass",
+      "source": "13ca57393cebb111.xxh3_64",
+      "target": "2efe2156ccd3502c.xxh3_64"
+     }
+    },
+    {
+     "data": {
+      "id": "edge-be39810e31edb103.xxh3_64-dist-80ec67bac3dbfb37.xxh3_64",
+      "type": "spring",
+      "spring_type": "distant",
+      "weight": 0.03749114975848755,
+      "group": "audio",
+      "source_label": "tenser",
+      "source": "be39810e31edb103.xxh3_64",
+      "target": "80ec67bac3dbfb37.xxh3_64"
+     }
+    },
+    {
+     "data": {
+      "id": "edge-2efe2156ccd3502c.xxh3_64-dist-11b9a29aa05c67a4.xxh3_64",
+      "type": "spring",
+      "spring_type": "distant",
+      "weight": -0.06191374493126145,
+      "group": "audio",
+      "source_label": "rounder",
+      "source": "2efe2156ccd3502c.xxh3_64",
+      "target": "11b9a29aa05c67a4.xxh3_64"
+     }
+    },
+    {
+     "data": {
+      "id": "edge-11b9a29aa05c67a4.xxh3_64-dist-2efe2156ccd3502c.xxh3_64",
+      "type": "spring",
+      "spring_type": "distant",
+      "weight": -0.06191374493126145,
+      "group": "audio",
+      "source_label": "more bass",
+      "source": "11b9a29aa05c67a4.xxh3_64",
+      "target": "2efe2156ccd3502c.xxh3_64"
+     }
+    }
+   ]
+  }
+ },
+ "operations": [],
+ "audio": {
+  "80ec67bac3dbfb37.xxh3_64": "audio/80ec67bac3dbfb37.mp3",
+  "13ca57393cebb111.xxh3_64": "audio/13ca57393cebb111.mp3",
+  "be39810e31edb103.xxh3_64": "audio/be39810e31edb103.mp3",
+  "2efe2156ccd3502c.xxh3_64": "audio/2efe2156ccd3502c.mp3",
+  "11b9a29aa05c67a4.xxh3_64": "audio/11b9a29aa05c67a4.mp3"
+ }
+}

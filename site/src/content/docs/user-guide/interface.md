@@ -32,11 +32,11 @@ The app has no native menu bar. Every command is in the in-app toolbar or on the
   server (**Remote**). Projects always stay on this machine.
 - **Refresh**: reloads the graph from the backend. The graph already updates when jobs finish, so this
   is only needed if the view looks out of date.
-- **+ Import Model**: opens the [Import Model](workflows.md#import-a-model) panel, which adds a Stable
+- **+ Import Model**: opens the [Import Model](workflows.mdx#import-a-model) panel, which adds a Stable
   Audio or StyleGAN2 model to the project. The checkpoint isn't copied; the model is identified by a
   hash of its contents.
 - **Add Source**: links a folder of your own audio or images into the graph as a folder node. Nothing
-  is copied. See [Bring in your own audio or images](workflows.md#bring-in-your-own-audio-or-images).
+  is copied. See [Bring in your own audio or images](workflows.mdx#bring-in-your-own-audio-or-images).
 - **Utilities ▾**:
 
   | Item | Effect |

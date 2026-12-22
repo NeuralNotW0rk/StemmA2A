@@ -78,7 +78,7 @@ Copy `.env.example` to `.env` at the repo root. Every setting has a default. You
 | `RUN_LOCAL_BACKEND=false` | Stops Electron from starting the Python backend, for when you run it yourself. |
 
 To make a model available to every project, import it into one project, then select it and click
-**Share with Engine** in Element details. See [Import a model](user-guide/workflows.md#import-a-model).
+**Share with Engine** in Element details. See [Import a model](user-guide/workflows.mdx#import-a-model).
 
 ---
 
@@ -113,7 +113,7 @@ You can move, rename or copy a project folder. Open it from its new location wit
 its entry under **Recent Projects** still points to where it was.
 
 Next, read [Core concepts](concepts.md), then follow
-[Workflows → Import a model](user-guide/workflows.md#import-a-model).
+[Workflows → Import a model](user-guide/workflows.mdx#import-a-model).
 
 ---
 
