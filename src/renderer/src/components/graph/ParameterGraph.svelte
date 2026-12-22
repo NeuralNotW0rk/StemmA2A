@@ -319,18 +319,21 @@
     }
   }
 
-  function getSelectedIndividuals(
+  // The selected nodes of memberType, groups expanded to their members, or just the clicked
+  // node when it is outside the selection
+  function getSelectedOfType(
+    memberType: string,
     clickedEle?: cytoscape.NodeSingular | cytoscape.EdgeSingular
   ): any[] {
     const selectedEles = cy ? cy.$(':selected') : null
     const candidates: any[] = []
     const collect = (d: any): void => {
-      if (d.type === 'individual') {
+      if (d.type === memberType) {
         candidates.push(d)
       } else if (d.type === 'group' && Array.isArray(d.member_ids)) {
         d.member_ids.forEach((mid: string) => {
           const m = cy?.getElementById(mid)
-          if (m && m.length > 0 && m.isNode() && m.data('type') === 'individual') {
+          if (m && m.length > 0 && m.isNode() && m.data('type') === memberType) {
             candidates.push(m.data())
           }
         })
@@ -350,18 +353,25 @@
     return Array.from(new Map(candidates.map((item) => [item.id, item])).values())
   }
 
-  const MULTI_INITIATOR_OPERATIONS = new Set(['recombine', 'generate', 'express'])
+  // Operations that take every selected node of a type, not just the clicked one
+  const MULTI_INITIATOR_OPERATIONS: Record<string, string> = {
+    recombine: 'individual',
+    generate: 'individual',
+    express: 'individual',
+    mix: 'audio'
+  }
 
   function buildInitiatorData(op: any, ele: cytoscape.NodeSingular): any {
-    if (!MULTI_INITIATOR_OPERATIONS.has(op.name)) return ele.data()
-    const individuals = getSelectedIndividuals(ele)
-    const isIndividualOrGroup =
-      ele.isNode() && (ele.data('type') === 'individual' || ele.data('type') === 'group')
-    const fallback = isIndividualOrGroup ? [ele.data()] : []
-    const baseInitiator = isIndividualOrGroup ? ele.data() : individuals[0] || ele.data()
+    const memberType = MULTI_INITIATOR_OPERATIONS[op.name]
+    if (!memberType) return ele.data()
+    const members = getSelectedOfType(memberType, ele)
+    const isMemberOrGroup =
+      ele.isNode() && (ele.data('type') === memberType || ele.data('type') === 'group')
+    const fallback = isMemberOrGroup ? [ele.data()] : []
+    const baseInitiator = isMemberOrGroup ? ele.data() : members[0] || ele.data()
     return {
       ...baseInitiator,
-      selectedNodes: individuals.length > 0 ? individuals : fallback
+      selectedNodes: members.length > 0 ? members : fallback
     }
   }
 
