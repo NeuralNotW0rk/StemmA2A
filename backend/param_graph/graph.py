@@ -1,7 +1,5 @@
 import os
 import json
-import uuid
-import shutil
 from pathlib import Path
 from time import time, sleep
 
@@ -15,11 +13,21 @@ from .registry import resolve_element
 from .rooms import placement_room, release_members
 
 
-def _replace_with_retry(src, dst, attempts: int = 6) -> None:
-    """os.replace that retries while a sync client (e.g. Proton Drive, OneDrive) briefly locks dst."""
+def _overwrite_in_place(path: Path, data: bytes, attempts: int = 6) -> None:
+    """
+    Writes data over a file's contents, keeping the file itself, and flushes it to disk.
+
+    Project files are never swapped in by rename: a sync client (e.g. Proton Drive) that sees a file
+    renamed away and a new one appear under its name while it is still syncing treats the new one as a
+    conflict and renames it ("graph (# Name clash ...).json"). An in-place write is an ordinary edit.
+    Retries while the sync client briefly holds the file without write sharing.
+    """
     for attempt in range(attempts):
         try:
-            os.replace(str(src), str(dst))
+            with open(path, 'wb') as f:
+                f.write(data)
+                f.flush()
+                os.fsync(f.fileno())
             return
         except PermissionError:
             if attempt == attempts - 1:
@@ -79,6 +87,8 @@ class ParameterGraph:
         self.origin = None
         # Embeddings as of the last sidecar read/write, used to skip unchanged rewrites
         self._saved_embeddings = None
+        # False once load() has found graph.json missing, empty or unreadable and used the backup instead
+        self._graph_file_intact = True
 
     # IO functions
     def load(self) -> bool:
@@ -97,14 +107,16 @@ class ParameterGraph:
 
         if not target_path:
             return False
+        self._graph_file_intact = target_path == data_path
 
         try:
             with open(target_path, 'r', encoding='utf-8') as df:
                 data = json.load(df)
-        except json.JSONDecodeError as e:
-            # If main file is corrupted, try backup if available
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+            # If main file is corrupted (e.g. a write cut short, possibly mid-character), try backup if available
             if target_path != bak_path and os.path.exists(bak_path) and os.path.getsize(bak_path) > 0:
                 print(f"[ParameterGraph] Warning: '{data_path}' is corrupted ({e}). Falling back to backup '{bak_path}'.")
+                self._graph_file_intact = False
                 try:
                     with open(bak_path, 'r', encoding='utf-8') as df:
                         data = json.load(df)
@@ -201,33 +213,25 @@ class ParameterGraph:
             return
 
         import numpy as np
-        from safetensors.numpy import save_file
+        from safetensors.numpy import save
 
         tensors = {
             f"{node}{EMBEDDING_KEY_SEPARATOR}{embedding_type}": np.ascontiguousarray(vector, dtype=np.float32)
             for node, node_embeddings in embeddings.items()
             for embedding_type, vector in node_embeddings.items()
         }
-        temp_path = self.root / f"{EMBEDDINGS_FILE}.{uuid.uuid4().hex[:8]}.tmp"
-        save_file(tensors, str(temp_path))
         try:
-            _replace_with_retry(temp_path, sidecar_path)
-        except OSError:
-            # A sync client still holding the sidecar blocks the rename; fall back to overwriting in place
-            try:
-                shutil.copyfile(str(temp_path), str(sidecar_path))
-            except OSError as e:
-                # Leave _saved_embeddings stale so the next save() retries; the graph itself still saves
-                print(f"[ParameterGraph] Warning: Failed to write embeddings {sidecar_path}: {e}")
-                return
-            finally:
-                temp_path.unlink(missing_ok=True)
+            _overwrite_in_place(sidecar_path, save(tensors))
+        except OSError as e:
+            # Leave _saved_embeddings stale so the next save() retries; the graph itself still saves. A
+            # sidecar cut short by a crash is reported by _load_embeddings and skipped
+            print(f"[ParameterGraph] Warning: Failed to write embeddings {sidecar_path}: {e}")
+            return
         self._saved_embeddings = embeddings
 
     def save(self):
         check_dir(self.root)
         data_path = self.root / DICT_FILE
-        temp_path = self.root / f"{DICT_FILE}.{uuid.uuid4().hex[:8]}.tmp"
         bak_path = self.root / f"{DICT_FILE}.bak"
 
         graph_data = nx.cytoscape.cytoscape_data(self.G, ident='id')
@@ -245,44 +249,19 @@ class ParameterGraph:
         if self.origin:
             data['origin'] = self.origin
 
-        # 1. Serialize in-memory FIRST. If this fails, the file on disk is untouched.
-        json_str = json.dumps(data, separators=(',', ':'), default=_safe_json_default)
+        # 1. Serialize in memory first, so a serialization error leaves the files on disk untouched
+        json_bytes = json.dumps(data, separators=(',', ':'), default=_safe_json_default).encode('utf-8')
 
-        # 2. Write the embeddings sidecar, then the graph to a temporary file with explicit flush and fsync
         self._save_embeddings(self._collect_embeddings())
-        with open(temp_path, 'w', encoding='utf-8') as df:
-            df.write(json_str)
-            df.flush()
-            os.fsync(df.fileno())
 
-        # 3. Rotate the current file into the rolling backup (a rename, not a copy). load() falls back
-        # to the backup if the process stops before the swap below
-        if data_path.exists() and data_path.stat().st_size > 0:
-            try:
-                os.replace(str(data_path), str(bak_path))
-            except OSError:
-                # Sync clients (e.g. Proton Drive, OneDrive) can hold the file open without delete
-                # sharing, which blocks renames but still permits reads; fall back to a copy
-                try:
-                    shutil.copyfile(str(data_path), str(bak_path))
-                except Exception as e:
-                    print(f"[ParameterGraph] Warning: Failed to create backup {bak_path}: {e}")
-
-        # 4. Atomically swap temp_path to data_path (with retry on Windows)
-        try:
-            _replace_with_retry(temp_path, data_path)
-        except OSError:
-            try:
-                if os.path.exists(str(data_path)):
-                    os.remove(str(data_path))
-                os.rename(str(temp_path), str(data_path))
-            except Exception as final_err:
-                if os.path.exists(str(temp_path)):
-                    try:
-                        os.remove(str(temp_path))
-                    except Exception:
-                        pass
-                raise final_err
+        # 2. Copy the current file into the backup, then overwrite it in place (see _overwrite_in_place
+        # for why nothing is renamed). If the process stops mid-write, graph.json fails to parse and
+        # load() falls back to the backup. A graph.json that was itself found broken on load is not
+        # copied, so it can't replace the good backup it was recovered from
+        if self._graph_file_intact and data_path.exists() and data_path.stat().st_size > 0:
+            _overwrite_in_place(bak_path, data_path.read_bytes())
+        _overwrite_in_place(data_path, json_bytes)
+        self._graph_file_intact = True
 
     def to_json(self):
         """Returns the graph in Cytoscape format for the frontend, without node embedding vectors."""

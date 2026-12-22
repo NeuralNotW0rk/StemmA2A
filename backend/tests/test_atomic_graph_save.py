@@ -27,12 +27,10 @@ class TestAtomicGraphSave(unittest.TestCase):
             
             graph_file = Path(tmp_dir) / "graph.json"
             bak_file = Path(tmp_dir) / "graph.json.bak"
-            tmp_file = Path(tmp_dir) / "graph.json.tmp"
-            
+
             self.assertTrue(graph_file.exists(), "graph.json must exist after save")
             self.assertGreater(graph_file.stat().st_size, 0, "graph.json must not be empty")
-            self.assertFalse(tmp_file.exists(), ".tmp file must be cleaned up after replace")
-            
+
             # 2. Second save - should generate .bak file of previous version
             pg.G.add_node("node_test_1", type="audio", name="Test Node 1")
             pg.save()
@@ -59,6 +57,62 @@ class TestAtomicGraphSave(unittest.TestCase):
             
             pg4 = ParameterGraph(tmp_dir)
             self.assertTrue(pg4.load(), "Must recover from backup on 0-byte file")
+        finally:
+            shutil.rmtree(tmp_dir)
+
+    def test_saves_overwrite_files_in_place(self):
+        """Sync clients (Proton Drive) rename a file that replaces another by rename, so saves must edit in place."""
+        tmp_dir = Path(tempfile.mkdtemp())
+        try:
+            pg = ParameterGraph(str(tmp_dir))
+            pg.G.add_node("a", type="audio", embeddings={"clap": [0.5, 0.25]})
+            pg.save()
+            pg.save()
+            graph_id = (tmp_dir / "graph.json").stat().st_ino
+            bak_id = (tmp_dir / "graph.json.bak").stat().st_ino
+            sidecar_id = (tmp_dir / "embeddings.safetensors").stat().st_ino
+
+            pg.G.add_node("b", type="audio", embeddings={"clap": [1.0, 0.0]})
+            pg.save()
+
+            self.assertEqual((tmp_dir / "graph.json").stat().st_ino, graph_id)
+            self.assertEqual((tmp_dir / "graph.json.bak").stat().st_ino, bak_id)
+            self.assertEqual((tmp_dir / "embeddings.safetensors").stat().st_ino, sidecar_id)
+            self.assertEqual(
+                sorted(p.name for p in tmp_dir.iterdir()),
+                ["embeddings.safetensors", "graph.json", "graph.json.bak"],
+            )
+
+            # The backup holds the previous save
+            backup = ParameterGraph(str(tmp_dir))
+            os.remove(tmp_dir / "graph.json")
+            self.assertTrue(backup.load())
+            self.assertTrue(backup.G.has_node("a"))
+            self.assertFalse(backup.G.has_node("b"))
+        finally:
+            shutil.rmtree(tmp_dir)
+
+    def test_broken_graph_file_never_replaces_the_backup(self):
+        tmp_dir = Path(tempfile.mkdtemp())
+        try:
+            pg = ParameterGraph(str(tmp_dir))
+            pg.G.add_node("a", type="audio")
+            pg.save()
+            pg.save()
+            good_backup = (tmp_dir / "graph.json.bak").read_bytes()
+
+            # A write cut short partway through a multi-byte character
+            (tmp_dir / "graph.json").write_bytes('{"project_name":"café'.encode("utf-8")[:-1])
+
+            recovered = ParameterGraph(str(tmp_dir))
+            self.assertTrue(recovered.load())
+            self.assertTrue(recovered.G.has_node("a"))
+            recovered.save()
+
+            self.assertEqual((tmp_dir / "graph.json.bak").read_bytes(), good_backup)
+            reloaded = ParameterGraph(str(tmp_dir))
+            self.assertTrue(reloaded.load())
+            self.assertTrue(reloaded.G.has_node("a"))
         finally:
             shutil.rmtree(tmp_dir)
 
